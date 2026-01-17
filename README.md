@@ -19,7 +19,7 @@ By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, Caus
 ---
 
 ## 📂 2. Project Structure
-\`\`\`text
+```text
 /causalnode
 │── main.py                # Entry point: Streams agent updates to the UI
 │── requirements.txt       # AI Stack (LangGraph, MCP SDK, NVIDIA-NIM)
@@ -40,7 +40,7 @@ By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, Caus
 │
 └── /frontend              # THE UI (Designer)
     └── dashboard.py       # Streamlit Dashboard (Live Trace & Map)
-\`\`\`
+```
 
 ---
 
