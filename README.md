@@ -47,7 +47,7 @@ By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, Caus
 ## 📜 3. The Technical Contract (core/state.py)
 To prevent integration errors, all agents **must** adhere to this shared state schema:
 
-\`\`\`python
+```python
 from typing import Annotated, List, TypedDict
 from langchain_core.messages import BaseMessage
 from langgraph.graph.message import add_messages
@@ -68,7 +68,7 @@ class CouncilState(TypedDict):
     # 5. Flags for Graph Control
     is_verified: bool  # Skeptic Agent must set this to True
     is_executed: bool  # Strategist Agent sets this after action
-\`\`\`
+```
 
 ---
 
