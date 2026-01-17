@@ -1,2 +1,109 @@
-# nex-hacks-project
-nex-hacks-project
+# 🚢 CausalNode: Autonomous Resilience Oracle
+### *nexHacks 2026 | Track: DevTools & Infrastructure / General*
+
+**CausalNode** is a physics-aware supply chain control plane. It moves global logistics from **reactive** (fixing things after they break) to **resilient** (simulating and acting before they break). 
+
+By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, CausalNode reduces "Time to Action" for supply chain disruptions from 48 hours to 300 seconds.
+
+---
+
+## 👥 1. The Team (Pod-Based Coordination)
+
+| Role | Primary Owner | Key Responsibility |
+| :--- | :--- | :--- |
+| **Lead Architect** | [Name] | **The Brain:** LangGraph orchestration and Council State. |
+| **The Sensor** | [Name] | **The Senses:** NVIDIA Cosmos NIMs and live MCP data ingestion. |
+| **The Executor** | [Name] | **The Hands:** Enterprise action tools and MCP server hosting. |
+| **The Designer** | [Name] | **The UI:** Streamlit Command Center and Agent Trace visualization. |
+
+---
+
+## 📂 2. Project Structure
+\`\`\`text
+/causalnode
+│── main.py                # Entry point: Streams agent updates to the UI
+│── requirements.txt       # AI Stack (LangGraph, MCP SDK, NVIDIA-NIM)
+│── .env                   # SHARED: NVIDIA_API_KEY, SHIPPING_API_KEY
+│
+├── /core                  # THE BRAIN (Architect)
+│   ├── state.py           # The JSON Contract (CouncilState)
+│   ├── graph.py           # LangGraph nodes and conditional edges
+│   └── prompts.py         # Detailed Agent System Prompts
+│
+├── /senses                # THE SENSES (Sensor)
+│   ├── cosmos_sim.py      # NVIDIA Cosmos WFM integration logic
+│   └── mcp_clients.py     # Weather, Maritime, and Traffic MCP data
+│
+├── /actions               # THE HANDS (Executor)
+│   ├── erp_tools.py       # Enterprise PO, Reroute, and Hedge logic
+│   └── mcp_server.py      # Local MCP server for our internal tools
+│
+└── /frontend              # THE UI (Designer)
+    └── dashboard.py       # Streamlit Dashboard (Live Trace & Map)
+\`\`\`
+
+---
+
+## 📜 3. The Technical Contract (core/state.py)
+To prevent integration errors, all agents **must** adhere to this shared state schema:
+
+\`\`\`python
+from typing import Annotated, List, TypedDict
+from langchain_core.messages import BaseMessage
+from langgraph.graph.message import add_messages
+
+class CouncilState(TypedDict):
+    # 1. Memory: The trace of all agent debates
+    messages: Annotated[List[BaseMessage], add_messages]
+    
+    # 2. Perception: Real-time world data (Weather, Traffic, Stocks)
+    world_context: dict 
+    
+    # 3. Simulation: Physics-aware predictions from NVIDIA Cosmos
+    simulated_future: dict
+    
+    # 4. Strategy: The final approved rerouting/mitigation plan
+    intervention_plan: str
+    
+    # 5. Flags for Graph Control
+    is_verified: bool  # Skeptic Agent must set this to True
+    is_executed: bool  # Strategist Agent sets this after action
+\`\`\`
+
+---
+
+## 🛠️ 4. Tech Stack & Prerequisites
+* **Python 3.11+**
+* **LangGraph:** For cyclical multi-agent workflows.
+* **NVIDIA Cosmos NIM:** For world state prediction and physical reasoning.
+* **MCP (Model Context Protocol):** For universal tool/data connectivity.
+* **Streamlit:** For the real-time agent monitoring dashboard.
+
+---
+
+## 📅 5. The 36-Hour Battle Plan
+
+### Phase 1: The Contract
+* **Goal:** Architect defines the JSON schema; Designer builds the Figma/Streamlit mockups.
+* **Sync:** All 4 agree on the CouncilState fields.
+
+### Phase 2: Parallel Deep-Dive
+* **Architect:** Scaffolds the graph nodes with "Dummy" agents.
+* **Sensor:** Connects live maritime APIs and gets Cosmos predicting "future frames."
+* **Executor:** Builds the trigger_reroute tool inside a local MCP server.
+* **Designer:** Connects the UI to the Shared Database to watch "Mock" updates.
+
+### Phase 3: The Integration
+* **Merge:** Swap dummy data for live NVIDIA Cosmos predictions.
+* **Stream:** Enable stream_mode="updates" so the UI shows live agent debate.
+
+### Phase 4: Polish & Pitch
+* **Visuals:** Add "Agent Reasoning" logs to the dashboard.
+* **Story:** Finalize the deck focusing on the ROI of Reduced Latency.
+
+---
+
+## 🚀 6. Git Coordination Protocol
+1. **Branch by Role:** dev-architect, dev-sensor, dev-executor, dev-ui.
+2. **File Isolation:** Never edit files outside your role's directory.
+3. **Commit often:** Push to your branch every 2 hours to avoid "Massive Merge" disasters.
