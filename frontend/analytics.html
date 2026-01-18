@@ -728,11 +728,6 @@
             overflow-y: auto;
         }
 
-        .message-item.current .message-body {
-            max-height: 600px;
-            overflow-y: auto;
-        }
-
         .agent-output-content {
             padding: 12px;
             font-size: 13px;
@@ -2066,6 +2061,8 @@
                                     <div class="agent-output-content">${formattedContent}</div>
                                 </div>
                             `;
+                            // Ensure the parent has expanded class so details are visible
+                            thinkOutputDiv.classList.add('expanded');
                         }
                         thinkOutputDiv.style.display = 'block';
                     }
@@ -2779,7 +2776,13 @@ ${roiTable}
                 
                 const output = document.getElementById(`${workflowId}-skeptical-output`);
                 if (output) {
-                    output.innerHTML = `<strong>Human Decision:</strong> ✅ Intervention APPROVED by human operator`;
+                    // Append human decision to existing message stack instead of replacing
+                    const humanDecisionHtml = `
+                        <div class="human-decision-badge" style="margin-top: 8px; padding: 10px 12px; background: rgba(16, 185, 129, 0.1); border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3);">
+                            <strong style="color: #059669;">Human Decision:</strong> ✅ Intervention APPROVED by human operator
+                        </div>
+                    `;
+                    output.insertAdjacentHTML('beforeend', humanDecisionHtml);
                     output.style.display = 'block';
                 }
             }
@@ -2802,11 +2805,60 @@ ${roiTable}
 
             await sleep(2000);
 
-            // Complete Strategist
+            // Complete Strategist and show output
             if (strategistCard) {
                 strategistCard.classList.remove('working');
                 strategistCard.classList.add('completed');
                 strategistCard.querySelector('.status-text').textContent = 'Complete';
+                
+                // Show Strategist output
+                const strategistOutput = document.getElementById(`${workflowId}-strategist-output`);
+                if (strategistOutput) {
+                    // Generate strategist output from result or use default
+                    let strategistContent = '**Execution Summary:**\n\n';
+                    if (result.summary) {
+                        try {
+                            const summaryData = JSON.parse(result.summary);
+                            strategistContent += `✅ **Intervention Approved and Executed**\n\n`;
+                            strategistContent += `• Action: ${summaryData.action || 'Reroute implemented'}\n`;
+                            strategistContent += `• Status: Confirmed\n`;
+                            strategistContent += `• Confirmation ID: RRT-${Date.now().toString().slice(-8)}\n`;
+                            if (summaryData.cost_savings) {
+                                strategistContent += `• Projected Savings: $${summaryData.cost_savings.toLocaleString()}\n`;
+                            }
+                        } catch (e) {
+                            strategistContent += `✅ **Intervention Approved and Executed**\n\n`;
+                            strategistContent += `• Reroute command sent to vessel\n`;
+                            strategistContent += `• Stakeholders notified\n`;
+                            strategistContent += `• Confirmation ID: RRT-${Date.now().toString().slice(-8)}\n`;
+                        }
+                    } else {
+                        strategistContent += `✅ **Intervention Approved and Executed**\n\n`;
+                        strategistContent += `• Reroute command sent to vessel\n`;
+                        strategistContent += `• Stakeholders notified\n`;
+                        strategistContent += `• Confirmation ID: RRT-${Date.now().toString().slice(-8)}\n`;
+                    }
+                    
+                    const formattedContent = formatAgentContent(strategistContent);
+                    const summaryText = generateAgentSummary('strategist', strategistContent);
+                    
+                    strategistOutput.innerHTML = `
+                        <div class="agent-output-summary" onclick="toggleAgentOutput(this)">
+                            <span class="agent-output-summary-text">${summaryText}</span>
+                            <span class="agent-output-toggle">
+                                <span>Details</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="agent-output-details">
+                            <div class="agent-output-content">${formattedContent}</div>
+                        </div>
+                    `;
+                    strategistOutput.style.display = 'block';
+                    strategistOutput.classList.add('expanded');
+                }
             }
 
             if (connector) {
@@ -2849,7 +2901,13 @@ ${roiTable}
                 
                 const output = document.getElementById(`${workflowId}-skeptical-output`);
                 if (output) {
-                    output.innerHTML = `<strong>Human Decision:</strong> ❌ Intervention REJECTED${feedback ? ` - "${feedback}"` : ''}`;
+                    // Append human rejection to existing message stack instead of replacing
+                    const humanDecisionHtml = `
+                        <div class="human-decision-badge" style="margin-top: 8px; padding: 10px 12px; background: rgba(239, 68, 68, 0.1); border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.3);">
+                            <strong style="color: #dc2626;">Human Decision:</strong> ❌ Intervention REJECTED${feedback ? ` - "${feedback}"` : ''}
+                        </div>
+                    `;
+                    output.insertAdjacentHTML('beforeend', humanDecisionHtml);
                     output.style.display = 'block';
                 }
             }
