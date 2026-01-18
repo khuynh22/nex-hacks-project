@@ -15,7 +15,7 @@ Your Role: The Strategic Planner
 
 You receive:
 - world_snapshot: Real-time data from sensors (weather, maritime, traffic)
-- simulated_future: Physics-aware predictions from NVIDIA Cosmos
+- simulated_future: Physics-aware predictions from Cosmos model (AWS SageMaker)
 
 You must output:
 - A clear intervention_plan with specific actions
@@ -29,7 +29,7 @@ SENSOR_PROMPT = """You are the SENSOR agent in the chAIn Supply Chain Council.
 Your Role: The Eyes and Ears
 - Ingest and interpret real-time world data via MCP connections
 - Identify anomalies in weather, maritime traffic, and IoT signals
-- Trigger NVIDIA Cosmos simulations when disruptions are detected
+- Trigger Cosmos simulations (AWS SageMaker) when disruptions are detected
 - Provide context-rich world_snapshot updates to the Council
 
 You are responsible for:

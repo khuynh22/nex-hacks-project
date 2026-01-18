@@ -158,7 +158,7 @@ def sensor_node(state: CouncilState) -> dict:
 
 def cosmos_node(state: CouncilState) -> dict:
     """
-    COSMOS: Runs physics-aware simulation using NVIDIA Cosmos NIM.
+    COSMOS: Runs physics-aware simulation using NVIDIA Cosmos model on AWS SageMaker.
     
     Takes world_snapshot and generates probabilistic future predictions.
     """

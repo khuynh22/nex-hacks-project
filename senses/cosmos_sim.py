@@ -3,43 +3,82 @@ NVIDIA Cosmos World Foundation Model Integration
 ================================================
 Physics-aware simulation for supply chain prediction.
 
-This module interfaces with NVIDIA Cosmos NIMs to generate
-probabilistic forecasts of future world states.
+This module interfaces with NVIDIA Cosmos model deployed on AWS SageMaker
+to generate probabilistic forecasts of future world states.
 """
 
+import json
 import os
 from typing import Any
-
+import boto3
 from dotenv import load_dotenv
 from loguru import logger
 
 load_dotenv()
 
-NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
+AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
+AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
+AWS_COSMOS_ENDPOINT = os.getenv("AWS_COSMOS_ENDPOINT")
 
 
 class CosmosSimulator:
     """
-    Client for NVIDIA Cosmos World Foundation Model.
+    Client for NVIDIA Cosmos model on AWS SageMaker.
     
     Generates physics-aware predictions for supply chain scenarios
     including weather impacts, port congestion, and route delays.
     """
     
-    def __init__(self, api_key: str | None = None):
+    def __init__(self):
         """
         Initialize the Cosmos simulator.
         
+        Uses AWS SageMaker endpoint configured via environment variables.
+        """
+        if not AWS_COSMOS_ENDPOINT:
+            logger.warning("AWS_COSMOS_ENDPOINT not set. Cosmos simulations may fail.")
+        
+        # Configure AWS credentials
+        self.runtime = boto3.client(
+            'sagemaker-runtime',
+            region_name='us-east-1',
+            aws_access_key_id=AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=AWS_SECRET_ACCESS_KEY
+        )
+    
+    def get_prediction(self, prompt: str) -> dict[str, Any]:
+        """
+        Call the SageMaker endpoint with a prompt.
+        
         Parameters
         ----------
-        api_key : str, optional
-            NVIDIA API key. Defaults to NVIDIA_API_KEY env var.
-        """
-        self.api_key = api_key or NVIDIA_API_KEY
-        self.base_url = "https://api.nvcf.nvidia.com/v2/nvcf"
+        prompt : str
+            The input prompt for the Cosmos model.
         
-        if not self.api_key:
-            logger.warning("NVIDIA_API_KEY not set. Cosmos simulations will use dummy data.")
+        Returns
+        -------
+        dict
+            The model's response.
+        """
+        endpoint_name = AWS_COSMOS_ENDPOINT
+        
+        payload = {
+            "inputs": prompt,
+            "parameters": {
+                "max_new_tokens": 1024,
+                "temperature": 0.7,
+                "top_p": 0.9
+            }
+        }
+        
+        response = self.runtime.invoke_endpoint(
+            EndpointName=endpoint_name,
+            ContentType='application/json',
+            Body=json.dumps(payload)
+        )
+        
+        result = json.loads(response['Body'].read().decode())
+        return result
     
     async def simulate_scenario(
         self,
@@ -64,42 +103,26 @@ class CosmosSimulator:
         dict
             Simulation results with probabilistic outcomes.
         """
-        # TODO: Implement actual NVIDIA Cosmos NIM API call
-        # This is Phase 2 placeholder - replace with real integration
-        
         logger.info(f"Running Cosmos simulation: {scenario_type} for {horizon_hours}h")
         
-        # Dummy simulation response
+        # Prepare prompt for Cosmos model
+        prompt = f"""Analyze supply chain scenario:
+Type: {scenario_type}
+Current state: {json.dumps(world_snapshot, indent=2)}
+Prediction horizon: {horizon_hours} hours
+
+Provide probabilistic outcomes, impact analysis, and recommended actions."""
+        
+        # Call AWS SageMaker endpoint
+        result = self.get_prediction(prompt)
+        
+        # Parse and structure the response
         return {
             "scenario": scenario_type,
             "prediction_horizon_hours": horizon_hours,
-            "model_version": "cosmos-wfm-1.0",
-            "confidence": 0.85,
-            "outcomes": [
-                {
-                    "probability": 0.65,
-                    "description": "Primary disruption scenario",
-                    "impact": {
-                        "delay_hours": 72,
-                        "cost_usd": 450000,
-                        "affected_routes": ["Pacific-LA", "Pacific-LongBeach"],
-                    },
-                },
-                {
-                    "probability": 0.35,
-                    "description": "No significant impact",
-                    "impact": {
-                        "delay_hours": 0,
-                        "cost_usd": 0,
-                        "affected_routes": [],
-                    },
-                },
-            ],
-            "recommended_actions": [
-                "Consider northern reroute via Japan",
-                "Pre-position inventory at alternate ports",
-                "Alert downstream partners of potential delays",
-            ],
+            "model_version": "cosmos-sagemaker",
+            "raw_prediction": result,
+            "timestamp": "2026-01-18T10:00:00Z",
         }
     
     async def predict_weather_impact(
@@ -122,20 +145,23 @@ class CosmosSimulator:
         dict
             Weather impact predictions per route.
         """
-        # TODO: Implement weather impact prediction
         logger.info(f"Predicting weather impact on {len(routes)} routes")
         
+        # Prepare prompt for weather impact analysis
+        prompt = f"""Analyze weather impact on shipping routes:
+Weather data: {json.dumps(weather_data, indent=2)}
+Routes to analyze: {', '.join(routes)}
+
+Provide risk levels, delay probabilities, and optimal departure windows for each route."""
+        
+        # Call AWS SageMaker endpoint
+        result = self.get_prediction(prompt)
+        
+        # Return structured response
         return {
-            "analysis_timestamp": "2026-01-17T10:00:00Z",
+            "analysis_timestamp": "2026-01-18T10:00:00Z",
             "routes_analyzed": routes,
-            "impacts": {
-                route: {
-                    "risk_level": "HIGH" if "Pacific" in route else "LOW",
-                    "delay_probability": 0.65 if "Pacific" in route else 0.1,
-                    "recommended_departure_window": "2026-01-20T00:00:00Z",
-                }
-                for route in routes
-            },
+            "raw_prediction": result,
         }
 
 

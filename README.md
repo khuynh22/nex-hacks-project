@@ -3,7 +3,7 @@
 
 **chAIn** is a physics-aware supply chain control plane. It moves global logistics from **reactive** (fixing things after they break) to **resilient** (simulating and acting before they break). 
 
-By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, chAIn reduces "Time to Action" for supply chain disruptions from 48 hours to 300 seconds.
+By leveraging **NVIDIA Cosmos World Models** (deployed on AWS SageMaker) and a **Multi-Agent Council**, chAIn reduces "Time to Action" for supply chain disruptions from 48 hours to 300 seconds.
 
 ---
 
@@ -11,7 +11,7 @@ By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, chAI
 
 ### Prerequisites
 - Python 3.10+
-- [NVIDIA API Key](https://build.nvidia.com/) (for Cosmos NIMs)
+- AWS Account with SageMaker endpoint hosting NVIDIA Cosmos model
 - Google AI API Key (for Gemini)
 
 ### Setup
@@ -42,7 +42,9 @@ By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, chAI
    
    Create a `.env` file in the project root:
    ```env
-   NVIDIA_API_KEY=your_nvidia_api_key
+   AWS_ACCESS_KEY_ID=your_aws_access_key_id
+   AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key
+   AWS_COSMOS_ENDPOINT=your_sagemaker_endpoint_name
    GOOGLE_API_KEY=your_google_api_key
    SHIPPING_API_KEY=your_shipping_api_key
    ```
@@ -63,7 +65,7 @@ By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, chAI
 | Role | Primary Owner | Key Responsibility |
 | :--- | :--- | :--- |
 | **Lead Architect** | [Name] | **The Brain:** LangGraph orchestration and Council State. |
-| **The Sensor** | [Name] | **The Senses:** NVIDIA Cosmos NIMs and live MCP data ingestion. |
+| **The Sensor** | [Name] | **The Senses:** NVIDIA Cosmos model on AWS SageMaker and live MCP data ingestion. |
 | **The Executor** | [Name] | **The Hands:** Enterprise action tools and MCP server hosting. |
 | **The Designer** | [Name] | **The UI:** Streamlit Command Center and Agent Trace visualization. |
 
@@ -73,8 +75,8 @@ By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, chAI
 ```text
 /chain
 │── main.py                # Entry point: Streams agent updates to the UI
-│── requirements.txt       # AI Stack (LangGraph, MCP SDK, NVIDIA-NIM)
-│── .env                   # SHARED: NVIDIA_API_KEY, SHIPPING_API_KEY
+│── requirements.txt       # AI Stack (LangGraph, MCP SDK, boto3)
+│── .env                   # SHARED: AWS_COSMOS_ENDPOINT, AWS credentials, SHIPPING_API_KEY
 │
 ├── /core                  # THE BRAIN (Architect)
 │   ├── state.py           # The JSON Contract (CouncilState)
@@ -82,7 +84,7 @@ By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, chAI
 │   └── prompts.py         # Detailed Agent System Prompts
 │
 ├── /senses                # THE SENSES (Sensor)
-│   ├── cosmos_sim.py      # NVIDIA Cosmos WFM integration logic
+│   ├── cosmos_sim.py      # NVIDIA Cosmos model on AWS SageMaker integration
 │   └── mcp_clients.py     # Weather, Maritime, and Traffic MCP data
 │
 ├── /actions               # THE HANDS (Executor)
@@ -110,7 +112,7 @@ class CouncilState(TypedDict):
     # 2. Perception: Real-time world data (Weather, Traffic, Stocks)
     world_context: dict 
     
-    # 3. Simulation: Physics-aware predictions from NVIDIA Cosmos
+    # 3. Simulation: Physics-aware predictions from Cosmos model (AWS SageMaker)
     simulated_future: dict
     
     # 4. Strategy: The final approved rerouting/mitigation plan
@@ -126,7 +128,7 @@ class CouncilState(TypedDict):
 ## 🛠️ 4. Tech Stack & Prerequisites
 * **Python 3.11+**
 * **LangGraph:** For cyclical multi-agent workflows.
-* **NVIDIA Cosmos NIM:** For world state prediction and physical reasoning.
+* **NVIDIA Cosmos Model (AWS SageMaker):** For world state prediction and physical reasoning.
 * **MCP (Model Context Protocol):** For universal tool/data connectivity.
 * **Streamlit:** For the real-time agent monitoring dashboard.
 
@@ -140,12 +142,12 @@ class CouncilState(TypedDict):
 
 ### Phase 2: Parallel Deep-Dive
 * **Architect:** Scaffolds the graph nodes with "Dummy" agents.
-* **Sensor:** Connects live maritime APIs and gets Cosmos predicting "future frames."
+* **Sensor:** Connects live maritime APIs and integrates Cosmos model via AWS SageMaker for "future frames."
 * **Executor:** Builds the trigger_reroute tool inside a local MCP server.
 * **Designer:** Connects the UI to the Shared Database to watch "Mock" updates.
 
 ### Phase 3: The Integration
-* **Merge:** Swap dummy data for live NVIDIA Cosmos predictions.
+* **Merge:** All components using live Cosmos predictions from AWS SageMaker endpoint.
 * **Stream:** Enable stream_mode="updates" so the UI shows live agent debate.
 
 ### Phase 4: Polish & Pitch
