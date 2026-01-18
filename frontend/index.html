@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChAIn - AI Supply Chain Control Plane</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #fafafa;
+            color: #1a1a1a;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated gradient background */
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            background: linear-gradient(135deg, #ede9fe 0%, #f3e8ff 25%, #faf5ff 50%, #ede9fe 75%, #e9d5ff 100%);
+            background-size: 400% 400%;
+            animation: gradientFlow 8s ease infinite;
+        }
+
+        /* Floating orbs animation */
+        .floating-orbs {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .orb:nth-child(1) {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.8), rgba(167, 139, 250, 0.4));
+            top: -200px;
+            left: -200px;
+            animation: float1 8s ease-in-out infinite, pulse 4s ease-in-out infinite;
+        }
+
+        .orb:nth-child(2) {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(124, 58, 237, 0.7), rgba(139, 92, 246, 0.3));
+            top: 30%;
+            right: -150px;
+            animation: float2 10s ease-in-out infinite, pulse 5s ease-in-out infinite 1s;
+        }
+
+        .orb:nth-child(3) {
+            width: 550px;
+            height: 550px;
+            background: radial-gradient(circle, rgba(167, 139, 250, 0.7), rgba(196, 181, 253, 0.3));
+            bottom: -200px;
+            left: 15%;
+            animation: float3 9s ease-in-out infinite, pulse 6s ease-in-out infinite 2s;
+        }
+
+        .orb:nth-child(4) {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.6), rgba(124, 58, 237, 0.3));
+            top: 10%;
+            right: 20%;
+            animation: float4 12s ease-in-out infinite, pulse 5s ease-in-out infinite 0.5s;
+        }
+
+        .orb:nth-child(5) {
+            width: 350px;
+            height: 350px;
+            background: radial-gradient(circle, rgba(196, 181, 253, 0.7), rgba(167, 139, 250, 0.4));
+            bottom: 20%;
+            right: 10%;
+            animation: float5 11s ease-in-out infinite, pulse 4s ease-in-out infinite 1.5s;
+        }
+
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes float1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(150px, 100px) scale(1.1); }
+            50% { transform: translate(80px, 200px) scale(0.95); }
+            75% { transform: translate(-80px, 120px) scale(1.05); }
+        }
+
+        @keyframes float2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(-120px, 150px) scale(1.15); }
+            50% { transform: translate(-200px, 80px) scale(0.9); }
+            75% { transform: translate(-80px, -100px) scale(1.1); }
+        }
+
+        @keyframes float3 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(100px, -80px) scale(1.1); }
+            50% { transform: translate(200px, 40px) scale(0.95); }
+            75% { transform: translate(80px, -120px) scale(1.05); }
+        }
+
+        @keyframes float4 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(-100px, 100px) scale(1.2); }
+            66% { transform: translate(50px, -80px) scale(0.9); }
+        }
+
+        @keyframes float5 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(80px, -60px) scale(1.1); }
+            66% { transform: translate(-60px, 80px) scale(0.95); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; filter: blur(60px); }
+            50% { opacity: 0.85; filter: blur(40px); }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: rgba(139, 92, 246, 0.6);
+            border-radius: 50%;
+            animation: particleFloat linear infinite;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.8), 0 0 20px rgba(139, 92, 246, 0.4);
+        }
+
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a1a1a;
+            cursor: pointer;
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span {
+            background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .navigation {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .nav-item {
+            font-size: 13px;
+            font-weight: 500;
+            color: #6b7280;
+            cursor: pointer;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover {
+            color: #8b5cf6;
+            background: rgba(139, 92, 246, 0.08);
+        }
+
+        .nav-item.active {
+            color: #8b5cf6;
+            background: rgba(139, 92, 246, 0.1);
+            border-color: rgba(139, 92, 246, 0.2);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 40px;
+            gap: 32px;
+        }
+
+        /* Hero Section */
+        .hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            max-width: 900px;
+        }
+
+        .hero-title {
+            font-size: clamp(36px, 5vw, 56px);
+            font-weight: 600;
+            line-height: 1.15;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 40%, #7c3aed 70%, #6d28d9 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(14px, 1.5vw, 16px);
+            font-weight: 400;
+            line-height: 1.6;
+            color: #6b7280;
+            margin-bottom: 24px;
+            max-width: 600px;
+        }
+
+        .cta-button {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.45);
+        }
+
+        .cta-button svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Agent Workflow Section */
+        .workflow-section {
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .workflow-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #6b7280;
+            margin-bottom: 16px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .workflow-pipeline {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .agent-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 14px;
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 140px;
+            transition: all 0.3s ease;
+        }
+
+        .agent-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15);
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+
+        .agent-icon-wrapper {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .agent-card:nth-child(1) .agent-icon-wrapper { background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(139, 92, 246, 0.05)); }
+        .agent-card:nth-child(3) .agent-icon-wrapper { background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(59, 130, 246, 0.05)); }
+        .agent-card:nth-child(5) .agent-icon-wrapper { background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(99, 102, 241, 0.05)); }
+        .agent-card:nth-child(7) .agent-icon-wrapper { background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(168, 85, 247, 0.05)); }
+
+        .agent-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1f2937;
+            text-align: center;
+        }
+
+        .agent-description {
+            font-size: 11px;
+            font-weight: 400;
+            color: #6b7280;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .arrow-icon {
+            font-size: 20px;
+            color: #c4b5fd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (max-width: 900px) {
+            .workflow-pipeline {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .agent-card {
+                width: 120px;
+                padding: 12px 10px;
+            }
+
+            .arrow-icon {
+                display: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .hero-title {
+                font-size: 32px;
+            }
+
+            .main-content {
+                padding: 16px 20px;
+                gap: 24px;
+            }
+
+            .workflow-pipeline {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .agent-card {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    <div class="floating-orbs">
+        <div class="orb"></div>
+        <div class="orb"></div>
+        <div class="orb"></div>
+        <div class="orb"></div>
+        <div class="orb"></div>
+    </div>
+
+    <!-- Floating particles -->
+    <div class="particles" id="particles"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <a href="index.html" class="logo">ch<span>AI</span>n</a>
+            <nav class="navigation">
+                <a href="index.html" class="nav-item active">Dashboard</a>
+                <a href="analytics.html" class="nav-item">Analytics</a>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Hero Section -->
+            <section class="hero">
+                <h1 class="hero-title">AI-Driven Decisions for Supply Chain Management</h1>
+                <p class="hero-subtitle">A physics-aware supply chain control plane. It moves global logistics from reactive to resilient.</p>
+                <a href="analytics.html" class="cta-button">
+                    Start Analyzing
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M5 12h14M12 5l7 7-7 7"/>
+                    </svg>
+                </a>
+            </section>
+
+            <!-- Agent Workflow Section -->
+            <section class="workflow-section">
+                <h2 class="workflow-title">Agent Workflow Pipeline</h2>
+
+                <div class="workflow-pipeline">
+                    <div class="agent-card">
+                        <div class="agent-icon-wrapper">👁️</div>
+                        <div class="agent-name">Observer</div>
+                        <div class="agent-description">Collecting & analyzing data</div>
+                    </div>
+
+                    <div class="arrow-icon">→</div>
+
+                    <div class="agent-card">
+                        <div class="agent-icon-wrapper">🏗️</div>
+                        <div class="agent-name">Architect</div>
+                        <div class="agent-description">Designing risk strategy</div>
+                    </div>
+
+                    <div class="arrow-icon">→</div>
+
+                    <div class="agent-card">
+                        <div class="agent-icon-wrapper">🔍</div>
+                        <div class="agent-name">Skeptical</div>
+                        <div class="agent-description">Challenging and validating solutions</div>
+                    </div>
+
+                    <div class="arrow-icon">→</div>
+
+                    <div class="agent-card">
+                        <div class="agent-icon-wrapper">💡</div>
+                        <div class="agent-name">Strategist</div>
+                        <div class="agent-description">Final recommendations</div>
+                    </div>
+                </div>
+
+
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Create floating particles
+        const particlesContainer = document.getElementById('particles');
+        const particleCount = 30;
+
+        for (let i = 0; i < particleCount; i++) {
+            createParticle();
+        }
+
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+
+            // Random properties
+            const size = Math.random() * 6 + 3;
+            const left = Math.random() * 100;
+            const duration = Math.random() * 15 + 10;
+            const delay = Math.random() * 20;
+            const hue = Math.random() * 30 + 250; // Purple range
+
+            particle.style.width = size + 'px';
+            particle.style.height = size + 'px';
+            particle.style.left = left + '%';
+            particle.style.animationDuration = duration + 's';
+            particle.style.animationDelay = -delay + 's';
+            particle.style.background = `hsla(${hue}, 70%, 60%, 0.7)`;
+            particle.style.boxShadow = `0 0 ${size * 2}px hsla(${hue}, 70%, 60%, 0.8), 0 0 ${size * 4}px hsla(${hue}, 70%, 60%, 0.4)`;
+
+            particlesContainer.appendChild(particle);
+        }
+
+        // Interactive orbs - enhanced mouse tracking
+        const orbs = document.querySelectorAll('.orb');
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let targetX = [0, 0, 0, 0, 0];
+        let targetY = [0, 0, 0, 0, 0];
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        function animateOrbs() {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+
+            // Calculate offset from center (normalized)
+            const offsetX = (mouseX - centerX) / centerX;
+            const offsetY = (mouseY - centerY) / centerY;
+
+            // Different movement speeds for parallax depth effect
+            const speeds = [60, 80, 70, 50, 45];
+            const smoothing = [0.03, 0.05, 0.04, 0.06, 0.04];
+
+            orbs.forEach((orb, index) => {
+                if (index >= speeds.length) return;
+
+                const destX = offsetX * speeds[index];
+                const destY = offsetY * speeds[index];
+
+                // Smooth interpolation for fluid movement
+                targetX[index] += (destX - targetX[index]) * smoothing[index];
+                targetY[index] += (destY - targetY[index]) * smoothing[index];
+
+                // Apply additional translation
+                orb.style.marginLeft = `${targetX[index]}px`;
+                orb.style.marginTop = `${targetY[index]}px`;
+            });
+
+            requestAnimationFrame(animateOrbs);
+        }
+
+        animateOrbs();
+    </script>
+</body>
+</html>

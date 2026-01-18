@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChAIn - Analytics AI Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #fafafa;
+            color: #1a1a1a;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated gradient background */
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: #ffffff;
+        }
+
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 10;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a1a1a;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: -0.5px;
+            text-decoration: none;
+        }
+
+        .logo span {
+            background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        .navigation {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .nav-item {
+            font-size: 13px;
+            font-weight: 500;
+            color: #6b7280;
+            cursor: pointer;
+            padding: 8px 14px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+            text-decoration: none;
+        }
+
+        .nav-item:hover {
+            background: rgba(139, 92, 246, 0.08);
+            color: #8b5cf6;
+            border-color: rgba(139, 92, 246, 0.2);
+        }
+
+        .nav-item.active {
+            background: rgba(139, 92, 246, 0.1);
+            color: #8b5cf6;
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 0 16px;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            text-align: center;
+            padding: 40px 0 20px;
+        }
+
+        .chat-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .chat-title .highlight {
+            background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .chat-subtitle {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .message-avatar svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .message.assistant .message-content {
+            background: #ffffff;
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            border-radius: 16px 16px 16px 4px;
+            color: #1a1a1a;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            border-radius: 16px 16px 4px 16px;
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .welcome-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 8px 24px rgba(139, 92, 246, 0.25);
+        }
+
+        .welcome-icon svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .welcome-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .welcome-text {
+            font-size: 14px;
+            color: #6b7280;
+            max-width: 400px;
+            margin: 0 auto 24px;
+            line-height: 1.6;
+        }
+
+        .suggestion-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .suggestion-chip {
+            padding: 10px 16px;
+            background: #ffffff;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 20px;
+            font-size: 13px;
+            color: #6b7280;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .suggestion-chip:hover {
+            background: rgba(139, 92, 246, 0.08);
+            border-color: rgba(139, 92, 246, 0.4);
+            color: #8b5cf6;
+        }
+
+        .chat-input-container {
+            padding: 20px 0;
+            border-top: 1px solid rgba(139, 92, 246, 0.1);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: #ffffff;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 16px;
+            padding: 12px 16px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .chat-input-wrapper:focus-within {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1), 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .chat-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            color: #1a1a1a;
+            resize: none;
+            min-height: 24px;
+            max-height: 120px;
+            background: transparent;
+        }
+
+        .chat-input::placeholder {
+            color: #9ca3af;
+        }
+
+        .send-button {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .send-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .send-button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 8px 12px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #8b5cf6;
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Scrollbar styling */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.2);
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: rgba(139, 92, 246, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                padding: 0 16px;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .suggestion-chips {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+
+        /* Multi-Agent Workflow Styles */
+        .agent-workflow-container {
+            background: #ffffff;
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .agent-workflow-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+        }
+
+        .agent-workflow-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .agent-workflow-subtitle {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .agents-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .agent-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            background: #f9fafb;
+            transition: all 0.3s ease;
+        }
+
+        .agent-card.pending {
+            opacity: 0.5;
+            filter: grayscale(100%);
+        }
+
+        .agent-card.working {
+            opacity: 1;
+            filter: none;
+            border-color: rgba(139, 92, 246, 0.4);
+            background: rgba(139, 92, 246, 0.05);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+
+        .agent-card.completed {
+            opacity: 1;
+            filter: none;
+            border-color: rgba(34, 197, 94, 0.4);
+            background: rgba(34, 197, 94, 0.05);
+        }
+
+        .agent-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+
+        .agent-card.pending .agent-icon {
+            background: #e5e7eb;
+            color: #9ca3af;
+        }
+
+        .agent-card.working .agent-icon {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+        }
+
+        .agent-card.completed .agent-icon {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
+        }
+
+        .agent-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .agent-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .agent-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .agent-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .agent-card.pending .agent-name {
+            color: #9ca3af;
+        }
+
+        .agent-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            padding: 3px 8px;
+            border-radius: 12px;
+        }
+
+        .agent-card.pending .agent-status {
+            background: #f3f4f6;
+            color: #9ca3af;
+        }
+
+        .agent-card.working .agent-status {
+            background: rgba(139, 92, 246, 0.15);
+            color: #7c3aed;
+        }
+
+        .agent-card.completed .agent-status {
+            background: rgba(34, 197, 94, 0.15);
+            color: #16a34a;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .agent-card.pending .status-dot {
+            background: #9ca3af;
+        }
+
+        .agent-card.working .status-dot {
+            background: #8b5cf6;
+            animation: pulse 1.5s infinite;
+        }
+
+        .agent-card.completed .status-dot {
+            background: #22c55e;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .agent-description {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+
+        .agent-card.pending .agent-description {
+            color: #9ca3af;
+        }
+
+        .agent-output {
+            font-size: 13px;
+            color: #374151;
+            line-height: 1.5;
+            padding: 10px 12px;
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            margin-top: 8px;
+            display: none;
+        }
+
+        .agent-card.completed .agent-output {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .agent-output strong {
+            color: #1a1a1a;
+        }
+
+        .working-indicator {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: rgba(139, 92, 246, 0.08);
+            border-radius: 8px;
+        }
+
+        .agent-card.working .working-indicator {
+            display: flex;
+        }
+
+        .working-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(139, 92, 246, 0.2);
+            border-top-color: #8b5cf6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .working-text {
+            font-size: 12px;
+            color: #7c3aed;
+            font-weight: 500;
+        }
+
+        /* Arrow connector between agents */
+        .agent-connector {
+            display: flex;
+            justify-content: center;
+            padding: 4px 0;
+        }
+
+        .agent-connector svg {
+            width: 20px;
+            height: 20px;
+            color: #d1d5db;
+            transition: color 0.3s ease;
+        }
+
+        .agent-connector.active svg {
+            color: #8b5cf6;
+        }
+
+        .agent-connector.completed svg {
+            color: #22c55e;
+        }
+
+        /* Final summary card */
+        .final-summary {
+            margin-top: 16px;
+            padding: 16px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(124, 58, 237, 0.05));
+            border-radius: 12px;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            display: none;
+        }
+
+        .final-summary.visible {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .final-summary-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .final-summary-icon {
+            width: 24px;
+            height: 24px;
+            color: #8b5cf6;
+        }
+
+        .final-summary-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .final-summary-content {
+            font-size: 13px;
+            color: #374151;
+            line-height: 1.6;
+        }
+
+        /* ROI Comparison Table */
+        .roi-comparison {
+            margin: 16px 0;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+        }
+
+        .roi-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(59, 130, 246, 0.1));
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .roi-header-icon {
+            width: 20px;
+            height: 20px;
+            color: #8b5cf6;
+        }
+
+        .roi-header-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .roi-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .roi-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .roi-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f3f4f6;
+            color: #4b5563;
+        }
+
+        .roi-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .roi-table tr.do-nothing {
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .roi-table tr.do-nothing td {
+            color: #dc2626;
+        }
+
+        .roi-table tr.recommended {
+            background: rgba(34, 197, 94, 0.08);
+        }
+
+        .roi-table tr.recommended td {
+            color: #16a34a;
+            font-weight: 500;
+        }
+
+        .roi-option-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .roi-badge {
+            font-size: 9px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .roi-badge.best {
+            background: rgba(34, 197, 94, 0.15);
+            color: #16a34a;
+        }
+
+        .roi-badge.baseline {
+            background: rgba(239, 68, 68, 0.15);
+            color: #dc2626;
+        }
+
+        .roi-value {
+            font-weight: 600;
+        }
+
+        .roi-value.positive {
+            color: #16a34a;
+        }
+
+        .roi-value.negative {
+            color: #dc2626;
+        }
+
+        .roi-summary {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(16, 185, 129, 0.05));
+            border-top: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .roi-summary-item {
+            text-align: center;
+        }
+
+        .roi-summary-label {
+            font-size: 10px;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+
+        .roi-summary-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #16a34a;
+        }
+
+        .roi-summary-value.highlight {
+            color: #8b5cf6;
+        }
+
+        /* Iteration Controls */
+        .iteration-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            background: #f9fafb;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .iteration-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .iteration-select {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+            font-size: 12px;
+            color: #374151;
+            background: white;
+            cursor: pointer;
+        }
+
+        .iteration-select:focus {
+            outline: none;
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.1);
+        }
+
+        .iteration-info {
+            font-size: 11px;
+            color: #6b7280;
+            margin-left: auto;
+        }
+
+        /* Iteration Badge */
+        .iteration-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            background: rgba(139, 92, 246, 0.1);
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #7c3aed;
+            margin-left: 12px;
+        }
+
+        /* Risk Indicator */
+        .risk-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-top: 12px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .risk-indicator.high-risk {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #dc2626;
+        }
+
+        .risk-indicator.low-risk {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #16a34a;
+        }
+
+        .risk-indicator svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Loop Back Indicator */
+        .loop-back-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 8px;
+            margin: 12px 0;
+            font-size: 13px;
+            color: #d97706;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .loop-back-indicator svg {
+            width: 18px;
+            height: 18px;
+            animation: spin 1s linear infinite;
+        }
+
+        /* Agent card iteration state */
+        .agent-card.iterating {
+            opacity: 1;
+            filter: none;
+            border-color: rgba(245, 158, 11, 0.4);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .agent-card.iterating .agent-icon {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+
+    <div class="app-container">
+        <header class="header">
+            <a href="index.html" class="logo">ch<span>AI</span>n</a>
+            <nav class="navigation">
+                <a href="index.html" class="nav-item">Dashboard</a>
+                <a href="analytics.html" class="nav-item active">Analytics</a>
+            </nav>
+        </header>
+
+        <div class="chat-container">
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-message">
+                    <div class="welcome-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <h2 class="welcome-title">How can I help you today?</h2>
+                    <p class="welcome-text">I can analyze your supply chain data, identify risks, forecast disruptions, and provide strategic recommendations.</p>
+                    <div class="suggestion-chips">
+                        <div class="suggestion-chip" onclick="sendSuggestion('Analyze current supply chain risks')">
+                            Analyze supply chain risks
+                        </div>
+                        <div class="suggestion-chip" onclick="sendSuggestion('Show me shipping delays in Asia')">
+                            Shipping delays in Asia
+                        </div>
+                        <div class="suggestion-chip" onclick="sendSuggestion('Forecast inventory needs for Q2')">
+                            Forecast Q2 inventory
+                        </div>
+                        <div class="suggestion-chip" onclick="sendSuggestion('Identify alternative suppliers')">
+                            Alternative suppliers
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <div class="iteration-controls">
+                    <span class="iteration-label">Max Iterations:</span>
+                    <select class="iteration-select" id="maxIterations">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3" selected>3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                    </select>
+                    <span class="iteration-info">If risk &gt; 12%, agents will loop back to Observer &amp; Architect</span>
+                </div>
+                <div class="chat-input-wrapper">
+                    <textarea
+                        class="chat-input"
+                        id="chatInput"
+                        placeholder="Ask about your supply chain..."
+                        rows="1"
+                        onkeydown="handleKeyDown(event)"
+                        oninput="autoResize(this)"
+                    ></textarea>
+                    <button class="send-button" id="sendButton" onclick="sendMessage()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendButton');
+        let isFirstMessage = true;
+        let isProcessing = false;
+
+        // Backend configuration
+        const API_CONFIG = {
+            baseUrl: 'http://localhost:8000',
+            useBackend: true,  // Set to false to use local simulation only
+            useMock: true      // Use /api/chat/mock endpoint (works without full LangGraph)
+        };
+
+        // Iteration tracking
+        let currentIteration = 1;
+        let maxIterations = 3;
+
+        // Risk thresholds - simulated risk values for demo
+        const riskScenarios = {
+            iteration1: { risk: 23, mitigated: 15.8 },
+            iteration2: { risk: 15.8, mitigated: 11.2 },
+            iteration3: { risk: 11.2, mitigated: 8.2 },
+            iteration4: { risk: 8.2, mitigated: 6.5 },
+            iteration5: { risk: 6.5, mitigated: 5.1 },
+            iteration6: { risk: 5.1, mitigated: 4.2 },
+            iteration7: { risk: 4.2, mitigated: 3.8 }
+        };
+
+        // Agent definitions
+        const agents = [
+            {
+                id: 'observer',
+                name: 'Observer',
+                description: 'Collecting and analyzing data',
+                icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>`,
+                workingText: 'Scanning supply chain data sources...',
+                getOutput: (message, iteration) => {
+                    const lowerMsg = message.toLowerCase();
+                    const iterationSuffix = iteration > 1 ? ` <span class="iteration-badge">Iteration ${iteration}</span>` : '';
+
+                    if (lowerMsg.includes('risk')) {
+                        const dataPoints = 847 + (iteration - 1) * 123;
+                        return `<strong>Data Collection Complete:</strong>${iterationSuffix} Analyzed ${dataPoints} data points across 12 shipping routes. Detected ${4 - Math.min(iteration, 3)} anomaly clusters in Asia-Pacific region. Port congestion levels at Shanghai: ${87 - (iteration - 1) * 8}% capacity. Weather alerts: ${Math.max(0, 2 - iteration + 1)} active typhoon warnings.`;
+                    } else if (lowerMsg.includes('delay') || lowerMsg.includes('shipping') || lowerMsg.includes('asia')) {
+                        return `<strong>Data Collection Complete:</strong>${iterationSuffix} Processed ${1243 + iteration * 50} shipment records from Asia-Pacific. Current average transit time: ${18.3 - iteration * 1.2} days (baseline: 10 days). Identified ${156 - iteration * 20} delayed shipments.`;
+                    } else if (lowerMsg.includes('forecast') || lowerMsg.includes('inventory')) {
+                        return `<strong>Data Collection Complete:</strong>${iterationSuffix} Aggregated ${24 + iteration} months of historical demand data. Current inventory levels: ${78 + iteration * 3}% optimal. Lead time variability: ±${12 - iteration} days.`;
+                    } else if (lowerMsg.includes('supplier')) {
+                        return `<strong>Data Collection Complete:</strong>${iterationSuffix} Scanned ${2847 + iteration * 100} potential suppliers across ${15 + iteration} countries. Quality certifications verified. Financial stability scores computed.`;
+                    }
+                    return `<strong>Data Collection Complete:</strong>${iterationSuffix} Gathered real-time data from maritime APIs, weather services, and inventory systems. Processed ${500 + iteration * 50}+ data points for analysis.`;
+                }
+            },
+            {
+                id: 'architect',
+                name: 'Architect',
+                description: 'Designing risk mitigation strategy',
+                icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                    <polyline points="2 17 12 22 22 17"/>
+                    <polyline points="2 12 12 17 22 12"/>
+                </svg>`,
+                workingText: 'Designing mitigation strategies...',
+                getOutput: (message, iteration) => {
+                    const lowerMsg = message.toLowerCase();
+                    const iterationSuffix = iteration > 1 ? ` <span class="iteration-badge">Iteration ${iteration}</span>` : '';
+                    const riskReduction = 50 + iteration * 8;
+
+                    if (lowerMsg.includes('risk')) {
+                        return `<strong>Strategy Designed:</strong>${iterationSuffix} Proposed ${2 + iteration}-tier mitigation plan: (1) Immediate: Reroute ${34 + iteration * 5}% of shipments via alternative ports, (2) Short-term: Activate backup suppliers in Vietnam${iteration > 1 ? ' and Thailand' : ''}, (3) Long-term: Diversify port dependencies. Estimated risk reduction: ${riskReduction}%.`;
+                    } else if (lowerMsg.includes('delay') || lowerMsg.includes('shipping') || lowerMsg.includes('asia')) {
+                        return `<strong>Strategy Designed:</strong>${iterationSuffix} Route optimization model v${iteration}.0 generated. Alternative paths identified with ${4 + iteration}-${6 + iteration} days improvement. Carrier reallocation across ${3 + iteration} shipping lines.`;
+                    } else if (lowerMsg.includes('forecast') || lowerMsg.includes('inventory')) {
+                        return `<strong>Strategy Designed:</strong>${iterationSuffix} Inventory rebalancing plan v${iteration}.0 created. Safety stock adjustments refined. Buffer capacity at ${3 + iteration} distribution centers.`;
+                    } else if (lowerMsg.includes('supplier')) {
+                        return `<strong>Strategy Designed:</strong>${iterationSuffix} Supplier diversification framework v${iteration}.0 ready. Portfolio optimized: ${60 - iteration * 5}% primary / ${25 + iteration * 3}% secondary / ${15 + iteration * 2}% emergency.`;
+                    }
+                    return `<strong>Strategy Designed:</strong>${iterationSuffix} Multi-scenario mitigation framework v${iteration}.0 developed. Primary and contingency plans ready for validation.`;
+                }
+            },
+            {
+                id: 'skeptical',
+                name: 'Skeptical',
+                description: 'Challenging and validating solutions',
+                icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>`,
+                workingText: 'Validating assumptions and stress-testing...',
+                getOutput: (message, iteration, riskAfter) => {
+                    const lowerMsg = message.toLowerCase();
+                    const iterationSuffix = iteration > 1 ? ` <span class="iteration-badge">Iteration ${iteration}</span>` : '';
+                    const riskStatus = riskAfter > 12
+                        ? `<div class="risk-indicator high-risk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Risk score: ${riskAfter}% (above 12% threshold) - Iteration recommended</div>`
+                        : `<div class="risk-indicator low-risk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Risk score: ${riskAfter}% (below 12% threshold) - Proceed with execution</div>`;
+
+                    if (lowerMsg.includes('risk')) {
+                        return `<strong>Validation Complete:</strong>${iterationSuffix} ✓ Stress-tested scenarios against ${10 + iteration * 2} historical disruptions. ${iteration > 1 ? '✓ Previous iteration gaps addressed.' : '⚠️ Warning: Vietnam backup capacity may be 15% overestimated.'} ✓ Port rerouting costs validated ($${2.3 - iteration * 0.2}M additional).${riskStatus}`;
+                    } else if (lowerMsg.includes('delay') || lowerMsg.includes('shipping') || lowerMsg.includes('asia')) {
+                        return `<strong>Validation Complete:</strong>${iterationSuffix} ✓ Alternative routes verified with carriers. ✓ Cost analysis: $${180 - iteration * 15}/container premium. ✓ Capacity confirmed at ${92 + iteration * 2}%.${riskStatus}`;
+                    } else if (lowerMsg.includes('forecast') || lowerMsg.includes('inventory')) {
+                        return `<strong>Validation Complete:</strong>${iterationSuffix} ✓ Demand forecast accuracy: ${89 + iteration * 2}% (${iteration > 2 ? 'excellent' : 'acceptable'}). ✓ Price volatility factored with ${5 + iteration}% buffer. Confidence level: ${92 + iteration * 2}%.${riskStatus}`;
+                    } else if (lowerMsg.includes('supplier')) {
+                        return `<strong>Validation Complete:</strong>${iterationSuffix} ✓ All ${3 + iteration} suppliers verified on-site. ${iteration > 1 ? '✓ Compliance gaps resolved.' : '⚠️ Minor compliance gap at 1 supplier.'} ✓ Financial stability confirmed.${riskStatus}`;
+                    }
+                    return `<strong>Validation Complete:</strong>${iterationSuffix} ✓ Assumptions tested against ${iteration * 3} edge cases. Strategy validated with ${91 + iteration * 2}% confidence.${riskStatus}`;
+                }
+            },
+            {
+                id: 'strategist',
+                name: 'Strategist',
+                description: 'Synthesizing final recommendations',
+                icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                    <path d="M2 17l10 5 10-5"/>
+                    <path d="M2 12l10 5 10-5"/>
+                    <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                </svg>`,
+                workingText: 'Synthesizing final recommendations...',
+                getOutput: (message) => {
+                    return ''; // Strategist output goes to final summary
+                }
+            }
+        ];
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function sendSuggestion(text) {
+            chatInput.value = text;
+            sendMessage();
+        }
+
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message || isProcessing) return;
+
+            isProcessing = true;
+            sendButton.disabled = true;
+            currentIteration = 1;
+            maxIterations = parseInt(document.getElementById('maxIterations').value);
+
+            // Remove welcome message on first interaction
+            if (isFirstMessage) {
+                const welcomeMsg = document.querySelector('.welcome-message');
+                if (welcomeMsg) {
+                    welcomeMsg.remove();
+                }
+                isFirstMessage = false;
+            }
+
+            // Add user message
+            addMessage(message, 'user');
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+
+            // Create and add agent workflow container
+            const workflowId = 'workflow-' + Date.now();
+            addAgentWorkflow(workflowId, message);
+
+            // Start the agent chain
+            runAgentChain(workflowId, message);
+        }
+
+        function addMessage(text, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            const avatarIcon = type === 'assistant'
+                ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>'
+                : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
+
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatarIcon}</div>
+                <div class="message-content">${text}</div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addAgentWorkflow(workflowId, message) {
+            const workflowDiv = document.createElement('div');
+            workflowDiv.className = 'agent-workflow-container';
+            workflowDiv.id = workflowId;
+
+            let agentCardsHtml = '';
+            agents.forEach((agent, index) => {
+                const connectorHtml = index < agents.length - 1 ? `
+                    <div class="agent-connector" id="${workflowId}-connector-${index}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12l7 7 7-7"/>
+                        </svg>
+                    </div>
+                ` : '';
+
+                agentCardsHtml += `
+                    <div class="agent-card pending" id="${workflowId}-${agent.id}">
+                        <div class="agent-icon">
+                            ${agent.icon}
+                        </div>
+                        <div class="agent-info">
+                            <div class="agent-header">
+                                <span class="agent-name">${agent.name}</span>
+                                <span class="agent-status">
+                                    <span class="status-dot"></span>
+                                    <span class="status-text">Waiting</span>
+                                </span>
+                            </div>
+                            <div class="agent-description">${agent.description}</div>
+                            <div class="working-indicator">
+                                <div class="working-spinner"></div>
+                                <span class="working-text">${agent.workingText}</span>
+                            </div>
+                            <div class="agent-output" id="${workflowId}-${agent.id}-output"></div>
+                        </div>
+                    </div>
+                    ${connectorHtml}
+                `;
+            });
+
+            workflowDiv.innerHTML = `
+                <div class="agent-workflow-header">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    <div>
+                        <div class="agent-workflow-title">Multi-Agent Analysis <span class="iteration-badge" id="${workflowId}-iteration-badge">Iteration 1/${maxIterations}</span></div>
+                        <div class="agent-workflow-subtitle">Processing your request through the AI council</div>
+                    </div>
+                </div>
+                <div class="agents-grid" id="${workflowId}-agents-grid">
+                    ${agentCardsHtml}
+                </div>
+                <div id="${workflowId}-loop-indicator"></div>
+                <div class="final-summary" id="${workflowId}-summary">
+                    <div class="final-summary-header">
+                        <svg class="final-summary-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        <span class="final-summary-title">Final Recommendation</span>
+                    </div>
+                    <div class="final-summary-content" id="${workflowId}-summary-content"></div>
+                </div>
+            `;
+
+            chatMessages.appendChild(workflowDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function getCurrentRisk(iteration) {
+            const scenario = riskScenarios[`iteration${iteration}`] || riskScenarios.iteration7;
+            return scenario.mitigated;
+        }
+
+        function resetAgentsForIteration(workflowId, fromAgent) {
+            // Reset Observer and Architect to pending state for re-iteration
+            const agentsToReset = fromAgent === 0 ? ['observer', 'architect'] : ['observer', 'architect'];
+
+            agentsToReset.forEach(agentId => {
+                const card = document.getElementById(`${workflowId}-${agentId}`);
+                if (card) {
+                    card.classList.remove('completed', 'working');
+                    card.classList.add('iterating');
+                    card.querySelector('.status-text').textContent = 'Re-analyzing';
+                    // Clear previous output
+                    const output = document.getElementById(`${workflowId}-${agentId}-output`);
+                    if (output) output.style.display = 'none';
+                }
+            });
+
+            // Reset Skeptical to pending
+            const skepticalCard = document.getElementById(`${workflowId}-skeptical`);
+            if (skepticalCard) {
+                skepticalCard.classList.remove('completed', 'working');
+                skepticalCard.classList.add('pending');
+                skepticalCard.querySelector('.status-text').textContent = 'Waiting';
+                const output = document.getElementById(`${workflowId}-skeptical-output`);
+                if (output) output.style.display = 'none';
+            }
+
+            // Reset connectors
+            for (let i = 0; i < 2; i++) {
+                const connector = document.getElementById(`${workflowId}-connector-${i}`);
+                if (connector) {
+                    connector.classList.remove('active', 'completed');
+                }
+            }
+        }
+
+        // Backend API integration
+        async function runAgentChainWithBackend(workflowId, message) {
+            const endpoint = API_CONFIG.useMock
+                ? `${API_CONFIG.baseUrl}/api/chat/mock`
+                : `${API_CONFIG.baseUrl}/api/chat/stream`;
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        max_iterations: maxIterations,
+                        risk_threshold: 12.0
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n\n');
+                    buffer = lines.pop() || '';
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                await handleBackendEvent(workflowId, data, message);
+                            } catch (e) {
+                                console.error('Failed to parse SSE data:', e);
+                            }
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Backend connection failed:', error);
+                console.log('Falling back to local simulation...');
+                // Fall back to local simulation
+                await runAgentChainLocal(workflowId, message);
+            }
+
+            // Re-enable input
+            isProcessing = false;
+            sendButton.disabled = false;
+        }
+
+        async function handleBackendEvent(workflowId, event, originalMessage) {
+            const agentMap = {
+                'observer': 'observer',
+                'architect': 'architect',
+                'skeptical': 'skeptical',
+                'strategist': 'strategist'
+            };
+
+            switch (event.type) {
+                case 'agent_start':
+                    const startAgent = agentMap[event.agent] || event.agent;
+                    const startCard = document.getElementById(`${workflowId}-${startAgent}`);
+                    if (startCard) {
+                        startCard.classList.remove('pending', 'iterating', 'completed');
+                        startCard.classList.add('working');
+                        startCard.querySelector('.status-text').textContent = 'Working';
+
+                        // Update connector
+                        const agentIndex = agents.findIndex(a => a.id === startAgent);
+                        if (agentIndex > 0) {
+                            const prevConnector = document.getElementById(`${workflowId}-connector-${agentIndex-1}`);
+                            if (prevConnector) {
+                                prevConnector.classList.add('active');
+                            }
+                        }
+                    }
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                    break;
+
+                case 'agent_thinking':
+                    const thinkAgent = agentMap[event.agent] || event.agent;
+                    const thinkOutputDiv = document.getElementById(`${workflowId}-${thinkAgent}-output`);
+                    if (thinkOutputDiv && event.content) {
+                        thinkOutputDiv.innerHTML = `<em>${event.content}</em>`;
+                        thinkOutputDiv.style.display = 'block';
+                    }
+                    break;
+
+                case 'agent_complete':
+                    const completeAgent = agentMap[event.agent] || event.agent;
+                    const completeCard = document.getElementById(`${workflowId}-${completeAgent}`);
+                    if (completeCard) {
+                        completeCard.classList.remove('working');
+                        completeCard.classList.add('completed');
+                        completeCard.querySelector('.status-text').textContent = 'Complete';
+
+                        // Update connector
+                        const agentIdx = agents.findIndex(a => a.id === completeAgent);
+                        if (agentIdx > 0) {
+                            const prevConn = document.getElementById(`${workflowId}-connector-${agentIdx-1}`);
+                            if (prevConn) {
+                                prevConn.classList.remove('active');
+                                prevConn.classList.add('completed');
+                            }
+                        }
+
+                        // Show local output for this agent
+                        const outputDiv = document.getElementById(`${workflowId}-${completeAgent}-output`);
+                        const agent = agents.find(a => a.id === completeAgent);
+                        if (outputDiv && agent && agent.getOutput) {
+                            const riskAfter = getCurrentRisk(currentIteration);
+                            let output;
+                            if (completeAgent === 'skeptical') {
+                                output = agent.getOutput(originalMessage, currentIteration, riskAfter);
+                            } else {
+                                output = agent.getOutput(originalMessage, currentIteration);
+                            }
+                            if (output) {
+                                outputDiv.innerHTML = output;
+                                outputDiv.style.display = 'block';
+                            }
+                        }
+                    }
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                    break;
+
+                case 'iteration':
+                    currentIteration = event.iteration;
+                    const iterationBadge = document.getElementById(`${workflowId}-iteration-badge`);
+                    if (iterationBadge) {
+                        iterationBadge.textContent = `Iteration ${event.iteration}/${maxIterations}`;
+                    }
+
+                    if (event.loopBack) {
+                        const loopIndicator = document.getElementById(`${workflowId}-loop-indicator`);
+                        loopIndicator.innerHTML = `
+                            <div class="loop-back-indicator">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 4v6h6"/>
+                                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                                </svg>
+                                Risk at ${event.risk}% (above 12%). Looping back to Observer & Architect for iteration ${event.iteration}...
+                            </div>
+                        `;
+                        await sleep(1500);
+                        loopIndicator.innerHTML = '';
+                        resetAgentsForIteration(workflowId, 0);
+                    }
+                    break;
+
+                case 'roi_update':
+                    console.log('ROI Update:', event.roi);
+                    break;
+
+                case 'complete':
+                    // Complete strategist
+                    const stratCard = document.getElementById(`${workflowId}-strategist`);
+                    if (stratCard) {
+                        stratCard.classList.remove('working', 'pending');
+                        stratCard.classList.add('completed');
+                        stratCard.querySelector('.status-text').textContent = 'Complete';
+                    }
+                    const lastConn = document.getElementById(`${workflowId}-connector-2`);
+                    if (lastConn) {
+                        lastConn.classList.remove('active');
+                        lastConn.classList.add('completed');
+                    }
+
+                    // Show final summary
+                    await sleep(500);
+                    const summaryDiv = document.getElementById(`${workflowId}-summary`);
+                    const summaryContent = document.getElementById(`${workflowId}-summary-content`);
+
+                    // Try to use backend summary, fall back to local
+                    let summaryHtml;
+                    try {
+                        const backendSummary = JSON.parse(event.summary);
+                        summaryHtml = generateFinalSummaryFromBackend(backendSummary, event.iterations, event.finalRisk);
+                    } catch (e) {
+                        summaryHtml = generateFinalSummary(originalMessage, event.iterations || currentIteration, event.finalRisk || getCurrentRisk(currentIteration));
+                    }
+
+                    summaryContent.innerHTML = summaryHtml;
+                    summaryDiv.classList.add('visible');
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                    break;
+
+                case 'error':
+                    console.error('Backend error:', event.message);
+                    break;
+            }
+        }
+
+        function generateFinalSummaryFromBackend(summary, iterations, finalRisk) {
+            const iterationNote = iterations > 1
+                ? `<br><br>🔄 <strong>Iterations completed:</strong> ${iterations} (converged at ${finalRisk}% risk)`
+                : '';
+
+            // Use ROI options from backend if available
+            let roiTable = '';
+            if (summary.roiOptions && summary.roiOptions.length > 0) {
+                roiTable = generateROITableFromOptions(summary.roiOptions, finalRisk, iterations);
+            }
+
+            const recommendations = summary.recommendations || [];
+            const recsHtml = recommendations.map((rec, i) => {
+                const priority = i === 0 ? '🔴 <strong>Priority 1:</strong>' : '🟡 <strong>Priority ' + (i+1) + ':</strong>';
+                return `<br><br>${priority} ${rec}`;
+            }).join('');
+
+            return `Based on the multi-agent analysis${iterations > 1 ? ` (${iterations} iterations)` : ''}, I recommend <strong>immediate action</strong>:
+${recsHtml}
+${roiTable}
+<br><strong>✅ Final risk: ${finalRisk}%</strong> (${finalRisk <= 12 ? 'below' : 'at'} 12% threshold after ${iterations} iteration${iterations > 1 ? 's' : ''})${iterationNote}
+<br><br>Should I initiate these actions?`;
+        }
+
+        function generateROITableFromOptions(options, finalRisk, iterations) {
+            let tableRows = options.map(opt => {
+                const rowClass = opt.isBaseline ? 'do-nothing' : (opt.isRecommended ? 'recommended' : '');
+                const badge = opt.isRecommended ? '<span class="roi-badge best">Best</span>' :
+                              (opt.isBaseline ? '<span class="roi-badge baseline">Baseline</span>' : '');
+                const roiClass = opt.roi > 0 ? 'positive' : 'negative';
+                const roiPrefix = opt.roi > 0 ? '+' : '';
+
+                return `<tr class="${rowClass}">
+                    <td><span class="roi-option-name">${opt.name} ${badge}</span></td>
+                    <td>$${opt.cost.toLocaleString()}</td>
+                    <td>$${opt.potentialLoss.toLocaleString()}</td>
+                    <td>$${opt.netSavings.toLocaleString()}</td>
+                    <td><span class="roi-value ${roiClass}">${roiPrefix}${opt.roi}%</span></td>
+                </tr>`;
+            }).join('');
+
+            const bestOption = options.find(o => o.isRecommended);
+            const baseline = options.find(o => o.isBaseline);
+            const totalSavings = baseline ? baseline.potentialLoss - (bestOption ? bestOption.cost : 0) : 0;
+
+            return `
+            <div class="roi-comparison">
+                <div class="roi-header">
+                    <svg class="roi-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="1" x2="12" y2="23"/>
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                    <span class="roi-header-title">ROI Comparison Analysis</span>
+                </div>
+                <table class="roi-table">
+                    <thead>
+                        <tr>
+                            <th>Option</th>
+                            <th>Cost</th>
+                            <th>Potential Loss</th>
+                            <th>Net Savings</th>
+                            <th>ROI</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tableRows}
+                    </tbody>
+                </table>
+                <div class="roi-summary">
+                    <div class="roi-summary-item">
+                        <div class="roi-summary-label">Best Option Savings</div>
+                        <div class="roi-summary-value">$${totalSavings.toLocaleString()}</div>
+                    </div>
+                    <div class="roi-summary-item">
+                        <div class="roi-summary-label">Risk Reduction</div>
+                        <div class="roi-summary-value highlight">${23 - finalRisk}%</div>
+                    </div>
+                    <div class="roi-summary-item">
+                        <div class="roi-summary-label">Payback Period</div>
+                        <div class="roi-summary-value">${Math.max(1, 4 - iterations)} days</div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        // Local simulation (fallback)
+        async function runAgentChainLocal(workflowId, message) {
+            const delays = [1500, 2000, 1800, 1500]; // Time each agent "works"
+
+            while (currentIteration <= maxIterations) {
+                // Update iteration badge
+                const iterationBadge = document.getElementById(`${workflowId}-iteration-badge`);
+                if (iterationBadge) {
+                    iterationBadge.textContent = `Iteration ${currentIteration}/${maxIterations}`;
+                }
+
+                // Run through Observer, Architect, Skeptical
+                for (let i = 0; i < 3; i++) {
+                    const agent = agents[i];
+                    const card = document.getElementById(`${workflowId}-${agent.id}`);
+                    const outputDiv = document.getElementById(`${workflowId}-${agent.id}-output`);
+
+                    // Set agent to working state
+                    card.classList.remove('pending', 'iterating', 'completed');
+                    card.classList.add('working');
+                    card.querySelector('.status-text').textContent = 'Working';
+
+                    // Update previous connector to active
+                    if (i > 0) {
+                        const prevConnector = document.getElementById(`${workflowId}-connector-${i-1}`);
+                        if (prevConnector) {
+                            prevConnector.classList.remove('completed');
+                            prevConnector.classList.add('active');
+                        }
+                    }
+
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                    // Simulate work
+                    await sleep(delays[i]);
+
+                    // Set agent to completed state
+                    card.classList.remove('working');
+                    card.classList.add('completed');
+                    card.querySelector('.status-text').textContent = 'Complete';
+
+                    // Update connector to completed
+                    if (i > 0) {
+                        const prevConnector = document.getElementById(`${workflowId}-connector-${i-1}`);
+                        if (prevConnector) {
+                            prevConnector.classList.remove('active');
+                            prevConnector.classList.add('completed');
+                        }
+                    }
+
+                    // Show agent output
+                    const riskAfter = getCurrentRisk(currentIteration);
+                    let output;
+                    if (agent.id === 'skeptical') {
+                        output = agent.getOutput(message, currentIteration, riskAfter);
+                    } else {
+                        output = agent.getOutput(message, currentIteration);
+                    }
+
+                    if (output) {
+                        outputDiv.innerHTML = output;
+                        outputDiv.style.display = 'block';
+                    }
+
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+
+                // Check risk after Skeptical validation
+                const riskAfterMitigation = getCurrentRisk(currentIteration);
+
+                if (riskAfterMitigation > 12 && currentIteration < maxIterations) {
+                    // Show loop back indicator
+                    const loopIndicator = document.getElementById(`${workflowId}-loop-indicator`);
+                    loopIndicator.innerHTML = `
+                        <div class="loop-back-indicator">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M1 4v6h6"/>
+                                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                            </svg>
+                            Risk at ${riskAfterMitigation}% (above 12%). Looping back to Observer & Architect for iteration ${currentIteration + 1}...
+                        </div>
+                    `;
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                    await sleep(2000);
+
+                    // Clear loop indicator
+                    loopIndicator.innerHTML = '';
+
+                    // Increment iteration and reset agents
+                    currentIteration++;
+                    resetAgentsForIteration(workflowId, 0);
+
+                    continue; // Loop back
+                } else {
+                    // Risk is acceptable or max iterations reached, proceed to Strategist
+                    break;
+                }
+            }
+
+            // Run Strategist (final agent)
+            const strategist = agents[3];
+            const strategistCard = document.getElementById(`${workflowId}-${strategist.id}`);
+
+            strategistCard.classList.remove('pending');
+            strategistCard.classList.add('working');
+            strategistCard.querySelector('.status-text').textContent = 'Working';
+
+            // Update connector
+            const lastConnector = document.getElementById(`${workflowId}-connector-2`);
+            if (lastConnector) {
+                lastConnector.classList.add('active');
+            }
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            await sleep(delays[3]);
+
+            strategistCard.classList.remove('working');
+            strategistCard.classList.add('completed');
+            strategistCard.querySelector('.status-text').textContent = 'Complete';
+
+            if (lastConnector) {
+                lastConnector.classList.remove('active');
+                lastConnector.classList.add('completed');
+            }
+
+            // Show final summary
+            await sleep(500);
+            const summaryDiv = document.getElementById(`${workflowId}-summary`);
+            const summaryContent = document.getElementById(`${workflowId}-summary-content`);
+            const finalRisk = getCurrentRisk(currentIteration);
+            summaryContent.innerHTML = generateFinalSummary(message, currentIteration, finalRisk);
+            summaryDiv.classList.add('visible');
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Main entry point - chooses backend or local
+        async function runAgentChain(workflowId, message) {
+            if (API_CONFIG.useBackend) {
+                await runAgentChainWithBackend(workflowId, message);
+            } else {
+                await runAgentChainLocal(workflowId, message);
+                // Re-enable input
+                isProcessing = false;
+                sendButton.disabled = false;
+            }
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function generateFinalSummary(message, iterations, finalRisk) {
+            const lowerMessage = message.toLowerCase();
+            const iterationNote = iterations > 1
+                ? `<br><br>🔄 <strong>Iterations completed:</strong> ${iterations} (converged at ${finalRisk}% risk)`
+                : '';
+
+            // ROI calculation helper
+            function generateROITable(options) {
+                let tableRows = options.map(opt => {
+                    const rowClass = opt.isBaseline ? 'do-nothing' : (opt.isRecommended ? 'recommended' : '');
+                    const badge = opt.isRecommended ? '<span class="roi-badge best">Best</span>' :
+                                  (opt.isBaseline ? '<span class="roi-badge baseline">Baseline</span>' : '');
+                    const roiClass = opt.roi > 0 ? 'positive' : 'negative';
+                    const roiPrefix = opt.roi > 0 ? '+' : '';
+
+                    return `<tr class="${rowClass}">
+                        <td><span class="roi-option-name">${opt.name} ${badge}</span></td>
+                        <td>$${opt.cost.toLocaleString()}</td>
+                        <td>$${opt.potentialLoss.toLocaleString()}</td>
+                        <td>$${opt.netSavings.toLocaleString()}</td>
+                        <td><span class="roi-value ${roiClass}">${roiPrefix}${opt.roi}%</span></td>
+                    </tr>`;
+                }).join('');
+
+                const bestOption = options.find(o => o.isRecommended);
+                const baseline = options.find(o => o.isBaseline);
+                const totalSavings = baseline ? baseline.potentialLoss - (bestOption ? bestOption.cost : 0) : 0;
+
+                return `
+                <div class="roi-comparison">
+                    <div class="roi-header">
+                        <svg class="roi-header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="1" x2="12" y2="23"/>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                        </svg>
+                        <span class="roi-header-title">ROI Comparison Analysis</span>
+                    </div>
+                    <table class="roi-table">
+                        <thead>
+                            <tr>
+                                <th>Option</th>
+                                <th>Cost</th>
+                                <th>Potential Loss</th>
+                                <th>Net Savings</th>
+                                <th>ROI</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRows}
+                        </tbody>
+                    </table>
+                    <div class="roi-summary">
+                        <div class="roi-summary-item">
+                            <div class="roi-summary-label">Best Option Savings</div>
+                            <div class="roi-summary-value">$${totalSavings.toLocaleString()}</div>
+                        </div>
+                        <div class="roi-summary-item">
+                            <div class="roi-summary-label">Risk Reduction</div>
+                            <div class="roi-summary-value highlight">${23 - finalRisk}%</div>
+                        </div>
+                        <div class="roi-summary-item">
+                            <div class="roi-summary-label">Payback Period</div>
+                            <div class="roi-summary-value">${Math.max(1, 4 - iterations)} days</div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (lowerMessage.includes('risk')) {
+                const roiOptions = [
+                    { name: 'Do Nothing', cost: 0, potentialLoss: 450000, netSavings: -450000, roi: -100, isBaseline: true },
+                    { name: 'Reroute via Busan', cost: 45000 + iterations * 5000, potentialLoss: 120000 - iterations * 15000, netSavings: 285000 + iterations * 20000, roi: 533 + iterations * 50, isRecommended: false },
+                    { name: 'Activate Backup Suppliers', cost: 85000 - iterations * 8000, potentialLoss: 95000 - iterations * 12000, netSavings: 270000 + iterations * 15000, roi: 318 + iterations * 30, isRecommended: false },
+                    { name: 'Combined Strategy', cost: 120000 - iterations * 10000, potentialLoss: 38000 - iterations * 5000, netSavings: 292000 + iterations * 25000, roi: 243 + iterations * 40, isRecommended: true }
+                ];
+
+                const roiTable = generateROITable(roiOptions);
+
+                return `Based on the multi-agent analysis${iterations > 1 ? ` (${iterations} iterations)` : ''}, I recommend <strong>immediate action</strong> on the following:
+
+<br><br>🔴 <strong>Priority 1: Port Congestion</strong> - Reroute ${34 + (iterations - 1) * 5}% of Shanghai shipments via Busan. Estimated savings: ${8 + iterations} days transit time.
+
+<br><br>🟡 <strong>Priority 2: Semiconductor Supply</strong> - Activate TechParts Vietnam${iterations > 2 ? ' and Thai Manufacturing' : ''} as secondary supplier${iterations > 2 ? 's' : ''}. Lead time impact: -${40 + iterations * 5}%.
+
+<br><br>🟡 <strong>Priority 3: Weather Risk</strong> - Pre-position inventory at Singapore${iterations > 1 ? ' and Busan' : ''} hub${iterations > 1 ? 's' : ''} before typhoon window.
+
+${roiTable}
+
+<br><strong>✅ Final risk: ${finalRisk}%</strong> (${finalRisk <= 12 ? 'below' : 'at'} 12% threshold after ${iterations} iteration${iterations > 1 ? 's' : ''})${iterationNote}
+
+<br><br>Should I initiate these actions?`;
+            }
+
+            if (lowerMessage.includes('delay') || lowerMessage.includes('shipping') || lowerMessage.includes('asia')) {
+                const roiOptions = [
+                    { name: 'Do Nothing', cost: 0, potentialLoss: 380000, netSavings: -380000, roi: -100, isBaseline: true },
+                    { name: 'Shanghai→Busan→LA Route', cost: 52000 + iterations * 3000, potentialLoss: 85000 - iterations * 10000, netSavings: 243000 + iterations * 12000, roi: 467 + iterations * 35, isRecommended: false },
+                    { name: 'Singapore Transit Route', cost: 68000 - iterations * 5000, potentialLoss: 72000 - iterations * 8000, netSavings: 240000 + iterations * 10000, roi: 353 + iterations * 25, isRecommended: false },
+                    { name: 'Multi-Route Optimization', cost: 95000 - iterations * 8000, potentialLoss: 45000 - iterations * 6000, netSavings: 240000 + iterations * 18000, roi: 253 + iterations * 30, isRecommended: true }
+                ];
+
+                const roiTable = generateROITable(roiOptions);
+
+                return `The council has analyzed shipping delays${iterations > 1 ? ` through ${iterations} iterations` : ''} and recommends:
+
+<br><br>📊 <strong>Current Status:</strong> Average delay reduced to ${8.3 - iterations * 0.8} days (was 8.3 days)
+
+<br><br>📍 <strong>Recommended Actions:</strong>
+<br>• Route Shanghai→Busan→LA for West Coast shipments (-${4 + iterations} days)
+<br>• Route Shenzhen→Singapore→Rotterdam for Europe (-${6 + iterations} days)
+<br>• Reallocate capacity across ${3 + iterations} shipping lines
+
+${roiTable}
+
+<br>📈 <strong>Expected Outcome:</strong> ${15 + iterations * 5}% improvement in delivery times
+
+<br><br><strong>✅ Final risk: ${finalRisk}%</strong>${iterationNote}
+
+<br><br>Should I generate detailed routing instructions for your logistics team?`;
+            }
+
+            if (lowerMessage.includes('forecast') || lowerMessage.includes('inventory') || lowerMessage.includes('q2')) {
+                const roiOptions = [
+                    { name: 'Do Nothing', cost: 0, potentialLoss: 520000, netSavings: -520000, roi: -100, isBaseline: true },
+                    { name: 'Increase Raw Materials +18%', cost: 180000 - iterations * 12000, potentialLoss: 145000 - iterations * 18000, netSavings: 195000 + iterations * 22000, roi: 108 + iterations * 18, isRecommended: false },
+                    { name: 'Pre-order Components', cost: 95000 - iterations * 8000, potentialLoss: 120000 - iterations * 15000, netSavings: 305000 + iterations * 20000, roi: 321 + iterations * 28, isRecommended: false },
+                    { name: 'Full Rebalancing Strategy', cost: 220000 - iterations * 15000, potentialLoss: 65000 - iterations * 8000, netSavings: 235000 + iterations * 25000, roi: 107 + iterations * 15, isRecommended: true }
+                ];
+
+                const roiTable = generateROITable(roiOptions);
+
+                return `Q2 inventory strategy validated after ${iterations} iteration${iterations > 1 ? 's' : ''}:
+
+<br><br>📦 <strong>Stock Level Adjustments:</strong>
+<br>• Raw materials: <strong>+${18 + iterations * 2}%</strong> (optimized buffer)
+<br>• Components: Maintain current + pre-order critical items
+<br>• Finished goods: <strong>-${8 - iterations}%</strong> (refined demand signals)
+
+${roiTable}
+
+<br>💰 <strong>Financial Impact:</strong> Working capital increase of $${1.2 - iterations * 0.1}M, offset by $${2.8 + iterations * 0.3}M risk reduction
+
+<br><br><strong>✅ Final risk: ${finalRisk}%</strong>${iterationNote}
+
+<br><br>Want me to generate the procurement schedule and PO drafts?`;
+            }
+
+            if (lowerMessage.includes('supplier') || lowerMessage.includes('alternative')) {
+                const roiOptions = [
+                    { name: 'Do Nothing', cost: 0, potentialLoss: 680000, netSavings: -680000, roi: -100, isBaseline: true },
+                    { name: 'TechParts Vietnam Only', cost: 45000 - iterations * 4000, potentialLoss: 180000 - iterations * 20000, netSavings: 455000 + iterations * 25000, roi: 1011 + iterations * 80, isRecommended: false },
+                    { name: 'ShenZhen + Thai Mfg', cost: 72000 - iterations * 6000, potentialLoss: 125000 - iterations * 15000, netSavings: 483000 + iterations * 22000, roi: 671 + iterations * 55, isRecommended: false },
+                    { name: 'Diversified Portfolio', cost: 95000 - iterations * 8000, potentialLoss: 68000 - iterations * 10000, netSavings: 517000 + iterations * 28000, roi: 544 + iterations * 45, isRecommended: true }
+                ];
+
+                const roiTable = generateROITable(roiOptions);
+
+                return `Supplier diversification plan validated after ${iterations} iteration${iterations > 1 ? 's' : ''}:
+
+<br><br>🏭 <strong>Top ${3 + Math.min(iterations - 1, 2)} Recommended Suppliers:</strong>
+<br>1. <strong>TechParts Vietnam</strong> - ${92 + iterations}% quality, ${15 + iterations}% savings
+<br>2. <strong>ShenZhen Components</strong> - Fastest lead time (${12 - iterations} days)
+<br>3. <strong>Thai Manufacturing Co.</strong> - Best capacity match${iterations > 2 ? '<br>4. <strong>Indo Precision Parts</strong> - Excellent ESG scores' : ''}
+
+${roiTable}
+
+<br>📋 <strong>Optimized Portfolio:</strong> ${60 - iterations * 5}% primary / ${25 + iterations * 3}% secondary / ${15 + iterations * 2}% emergency
+
+<br><br><strong>✅ Final risk: ${finalRisk}%</strong>${iterationNote}
+
+<br><br>Should I initiate contact and begin the qualification process?`;
+            }
+
+            // Default/generic response
+            const roiOptions = [
+                { name: 'Do Nothing', cost: 0, potentialLoss: 350000, netSavings: -350000, roi: -100, isBaseline: true },
+                { name: 'Conservative Approach', cost: 45000 - iterations * 4000, potentialLoss: 120000 - iterations * 12000, netSavings: 185000 + iterations * 15000, roi: 411 + iterations * 40, isRecommended: false },
+                { name: 'Balanced Strategy', cost: 78000 - iterations * 6000, potentialLoss: 85000 - iterations * 10000, netSavings: 187000 + iterations * 18000, roi: 240 + iterations * 30, isRecommended: true },
+                { name: 'Aggressive Mitigation', cost: 125000 - iterations * 10000, potentialLoss: 45000 - iterations * 6000, netSavings: 180000 + iterations * 20000, roi: 144 + iterations * 22, isRecommended: false }
+            ];
+
+            const roiTable = generateROITable(roiOptions);
+
+            return `Multi-agent analysis complete after ${iterations} iteration${iterations > 1 ? 's' : ''}:
+
+<br><br>📊 <strong>Key Insights:</strong>
+<br>• Data analysis confidence: ${91 + iterations * 2}%
+<br>• Risk mitigation achieved: ${finalRisk}%
+<br>• Recommended actions: Ready for execution
+
+${roiTable}
+
+<br><strong>✅ Final risk: ${finalRisk}%</strong>${iterationNote}
+
+<br><br>Would you like me to focus on a specific area?`;
+        }
+    </script>
+</body>
+</html>
