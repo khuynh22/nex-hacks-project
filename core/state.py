@@ -51,7 +51,23 @@ class CouncilState(TypedDict):
     consensus_met : bool
         The Gatekeeper flag. Set to `True` only when the Skeptic agent
         has validated and approved the Architect's proposed plan.
-        The graph cannot proceed to execution until this is `True`.S
+        The graph cannot proceed to execution until this is `True`.
+
+    human_intervention_required : bool
+        Flag indicating if human approval is needed before execution.
+        Set to `True` when risk or cost exceeds thresholds.
+    
+    human_intervention_reason : Optional[str]
+        Explanation of why human intervention is required.
+    
+    human_decision : Optional[str]
+        The human's decision: 'approve', 'reject', or 'modify'.
+        
+    human_feedback : Optional[str]
+        Additional feedback or modifications from the human reviewer.
+        
+    pending_approval : bool
+        True when waiting for human response. Graph pauses here.
     """
 
     messages: Annotated[List[BaseMessage], add_messages]
@@ -60,6 +76,12 @@ class CouncilState(TypedDict):
     intervention_plan: Optional[str]
     roi_metrics: dict[object, object]
     consensus_met: bool
+    human_intervention_required: bool
+    human_intervention_reason: Optional[str]
+    human_decision: Optional[str]
+    human_feedback: Optional[str]
+    pending_approval: bool
+    user_query: Optional[str]  # Original user query for entity extraction
 
 
 def initialize_state() -> CouncilState:
@@ -92,4 +114,10 @@ def initialize_state() -> CouncilState:
             "net_savings": 0.0,
         },
         consensus_met=False,
+        human_intervention_required=False,
+        human_intervention_reason=None,
+        human_decision=None,
+        human_feedback=None,
+        pending_approval=False,
+        user_query=None,
     )

@@ -7,7 +7,7 @@ Connects the frontend chat interface to the LangGraph workflow.
 
 import asyncio
 import json
-import os
+import uuid
 from datetime import datetime
 from typing import AsyncGenerator, Optional
 
@@ -18,12 +18,14 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from loguru import logger
 
-load_dotenv()
-
 # Import the Council components
 from core.state import initialize_state, CouncilState
 from core.graph import council_graph
 from langchain_core.messages import HumanMessage
+from fastapi.responses import FileResponse
+
+
+load_dotenv()
 
 app = FastAPI(
     title="chAIn API",
@@ -39,6 +41,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Serve frontend static files
+@app.get("/")
+async def serve_index():
+    return FileResponse("frontend/index.html")
+
+@app.get("/analytics")
+async def serve_analytics():
+    return FileResponse("frontend/analytics.html")
+
+@app.get("/index.html")
+async def serve_index_html():
+    return FileResponse("frontend/index.html")
+
+@app.get("/analytics.html")
+async def serve_analytics_html():
+    return FileResponse("frontend/analytics.html")
 
 
 # =============================================================================
@@ -68,6 +88,18 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class HumanDecisionRequest(BaseModel):
+    """Request model for human intervention decision."""
+    session_id: str
+    decision: str  # "approve", "reject", "modify"
+    feedback: Optional[str] = None
+
+
+# Session storage for pending human interventions
+# In production, use Redis or a database
+pending_sessions: dict = {}
+
+
 # =============================================================================
 # AGENT MAPPING
 # =============================================================================
@@ -78,6 +110,7 @@ NODE_TO_AGENT = {
     "cosmos": "observer",  # Both are part of "observation" phase
     "architect": "architect",
     "skeptic": "skeptical",
+    "human_checkpoint": "human",  # Human intervention checkpoint
     "executor": "strategist",
 }
 
@@ -85,6 +118,7 @@ AGENT_DESCRIPTIONS = {
     "observer": "Scanning global data sources and running simulations...",
     "architect": "Analyzing risks and designing intervention strategies...",
     "skeptical": "Challenging assumptions and validating ROI projections...",
+    "human": "Awaiting human approval for high-risk intervention...",
     "strategist": "Finalizing recommendations and execution plan...",
 }
 
@@ -123,6 +157,7 @@ async def chat_stream(request: ChatRequest):
         state["messages"] = [
             HumanMessage(content=f"[USER QUERY] {request.message}")
         ]
+        state["user_query"] = request.message  # For entity extraction
 
         iteration = 0
         max_iterations = request.max_iterations
@@ -155,6 +190,25 @@ async def chat_stream(request: ChatRequest):
 
                         # Send thinking update
                         yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent_name, 'content': content[:200]})}\n\n"
+
+                    # Check for human intervention required
+                    if "pending_approval" in updates and updates["pending_approval"]:
+                        session_id = str(uuid.uuid4())
+                        reason = updates.get("human_intervention_reason", "High risk decision")
+                        
+                        # Store state for later resumption
+                        pending_sessions[session_id] = {
+                            "state": state.copy(),
+                            "created_at": datetime.now().isoformat(),
+                            "reason": reason,
+                            "roi": updates.get("roi_metrics", state.get("roi_metrics", {})),
+                            "plan": state.get("intervention_plan", ""),
+                        }
+                        
+                        yield f"data: {json.dumps({'type': 'human_intervention_required', 'session_id': session_id, 'reason': reason, 'plan': state.get('intervention_plan', '')[:500], 'roi': state.get('roi_metrics', {})})}\n\n"
+                        
+                        # Don't continue processing - wait for human decision
+                        return
 
                     # Check for consensus/iteration
                     if "consensus_met" in updates:
@@ -227,6 +281,7 @@ async def chat(request: ChatRequest):
     state["messages"] = [
         HumanMessage(content=f"[USER QUERY] {request.message}")
     ]
+    state["user_query"] = request.message  # For entity extraction
 
     try:
         # Run to completion
@@ -361,6 +416,19 @@ async def chat_mock(request: ChatRequest):
             yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent, 'content': thinking_messages[agent]})}\n\n"
             await asyncio.sleep(1.0)
 
+            # Human intervention after skeptical
+            if agent == "skeptical":
+                session_id = str(uuid.uuid4())
+                pending_sessions[session_id] = {
+                    "state": {},
+                    "created_at": datetime.now().isoformat(),
+                    "reason": "Mitigation cost ($12,000) exceeds threshold | Weather severity is HIGH",
+                    "roi": {"cost_of_inaction": 300000, "cost_of_mitigation": 12000, "net_savings": 288000},
+                    "plan": "Northern Pacific Reroute via Yokohama, Japan",
+                }
+                yield f"data: {json.dumps({'type': 'human_intervention_required', 'session_id': session_id, 'reason': 'Mitigation cost ($12,000) exceeds threshold | Weather severity is HIGH', 'plan': 'Northern Pacific Reroute via Yokohama, Japan', 'roi': {'cost_of_inaction': 300000, 'cost_of_mitigation': 12000, 'net_savings': 288000}})}\n\n"
+                return  # Stop here and wait for human decision
+
             # Agent complete
             yield f"data: {json.dumps({'type': 'agent_complete', 'agent': agent})}\n\n"
             await asyncio.sleep(0.5)
@@ -403,6 +471,119 @@ async def chat_mock(request: ChatRequest):
             "Connection": "keep-alive",
         }
     )
+
+
+@app.post("/api/human-decision")
+async def submit_human_decision(request: HumanDecisionRequest):
+    """
+    Submit a human decision for a pending intervention.
+    
+    This endpoint is called after a human reviews the intervention plan
+    and decides to approve, reject, or request modifications.
+    """
+    session_id = request.session_id
+    
+    if session_id not in pending_sessions:
+        raise HTTPException(status_code=404, detail="Session not found or expired")
+    
+    session = pending_sessions[session_id]
+    state = session["state"]
+    
+    # Update state with human decision
+    state["human_decision"] = request.decision
+    state["human_feedback"] = request.feedback
+    state["pending_approval"] = False
+    
+    if request.decision == "approve":
+        logger.info(f"[HUMAN] Approved intervention for session {session_id}")
+        
+        # Continue execution from executor node
+        try:
+            # Import executor node and run it
+            from core.graph import executor_node
+            
+            result = executor_node(state)
+            
+            # Merge result into state
+            for key, value in result.items():
+                if key == "messages":
+                    state["messages"] = state.get("messages", []) + value
+                else:
+                    state[key] = value
+            
+            # Generate final summary
+            summary = generate_final_summary(
+                state,
+                "Human-approved intervention",
+                1,
+                8.0  # Final risk after mitigation
+            )
+            
+            # Clean up session
+            del pending_sessions[session_id]
+            
+            return {
+                "success": True,
+                "decision": "approved",
+                "summary": summary,
+                "executionComplete": True,
+            }
+            
+        except Exception as e:
+            logger.error(f"Execution error after human approval: {e}")
+            return {
+                "success": False,
+                "decision": "approved",
+                "error": str(e),
+                "executionComplete": False,
+            }
+    
+    elif request.decision == "reject":
+        logger.info(f"[HUMAN] Rejected intervention for session {session_id}")
+        
+        # Clean up session
+        del pending_sessions[session_id]
+        
+        return {
+            "success": True,
+            "decision": "rejected",
+            "feedback": request.feedback,
+            "executionComplete": False,
+            "message": "Intervention rejected. No actions taken.",
+        }
+    
+    else:  # modify
+        logger.info(f"[HUMAN] Requested modification for session {session_id}")
+        
+        # Keep session active for re-planning
+        session["human_feedback"] = request.feedback
+        
+        return {
+            "success": True,
+            "decision": "modify",
+            "feedback": request.feedback,
+            "executionComplete": False,
+            "message": "Modification requested. Re-planning required.",
+        }
+
+
+@app.get("/api/pending-sessions")
+async def get_pending_sessions():
+    """
+    Get all pending human intervention sessions.
+    Useful for dashboard showing interventions awaiting approval.
+    """
+    sessions = []
+    for session_id, session in pending_sessions.items():
+        sessions.append({
+            "session_id": session_id,
+            "created_at": session["created_at"],
+            "reason": session["reason"],
+            "roi": session["roi"],
+            "plan": session["plan"][:200] if session["plan"] else "",
+        })
+    
+    return {"pending_sessions": sessions, "count": len(sessions)}
 
 
 if __name__ == "__main__":

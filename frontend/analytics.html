@@ -944,10 +944,294 @@
             background: linear-gradient(135deg, #f59e0b, #d97706);
             color: white;
         }
+
+        /* Human Intervention Modal */
+        .human-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .human-modal {
+            background: white;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .human-modal-header {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            padding: 24px;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .human-modal-header-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .human-modal-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .human-modal-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .human-modal-subtitle {
+            font-size: 13px;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        .human-modal-body {
+            padding: 24px;
+        }
+
+        .human-modal-section {
+            margin-bottom: 20px;
+        }
+
+        .human-modal-section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .human-modal-reason {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 14px;
+            color: #92400e;
+        }
+
+        .human-modal-plan {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #374151;
+            line-height: 1.6;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .human-modal-roi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .human-modal-roi-card {
+            text-align: center;
+            padding: 16px 12px;
+            border-radius: 12px;
+        }
+
+        .human-modal-roi-card.loss {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .human-modal-roi-card.cost {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .human-modal-roi-card.savings {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .human-modal-roi-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .human-modal-roi-card.loss .human-modal-roi-label { color: #dc2626; }
+        .human-modal-roi-card.cost .human-modal-roi-label { color: #2563eb; }
+        .human-modal-roi-card.savings .human-modal-roi-label { color: #16a34a; }
+
+        .human-modal-roi-value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .human-modal-roi-card.loss .human-modal-roi-value { color: #dc2626; }
+        .human-modal-roi-card.cost .human-modal-roi-value { color: #2563eb; }
+        .human-modal-roi-card.savings .human-modal-roi-value { color: #16a34a; }
+
+        .human-modal-feedback {
+            width: 100%;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            resize: none;
+            height: 80px;
+            transition: border-color 0.2s ease;
+        }
+
+        .human-modal-feedback:focus {
+            outline: none;
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+
+        .human-modal-footer {
+            padding: 16px 24px 24px;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .human-modal-btn {
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .human-modal-btn.reject {
+            background: rgba(239, 68, 68, 0.1);
+            color: #dc2626;
+        }
+
+        .human-modal-btn.reject:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .human-modal-btn.approve {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+        }
+
+        .human-modal-btn.approve:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(34, 197, 94, 0.4);
+        }
+
+        .human-modal-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Human Checkpoint Agent Card */
+        .agent-card.human-waiting {
+            opacity: 1;
+            filter: none;
+            border-color: rgba(245, 158, 11, 0.5);
+            background: rgba(245, 158, 11, 0.08);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+        }
+
+        .agent-card.human-waiting .agent-icon {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
     </style>
 </head>
 <body>
     <div class="bg-gradient"></div>
+
+    <!-- Human Intervention Modal (hidden by default) -->
+    <div class="human-modal-overlay" id="humanModal" style="display: none;">
+        <div class="human-modal">
+            <div class="human-modal-header">
+                <div class="human-modal-header-content">
+                    <div class="human-modal-icon">⚠️</div>
+                    <div>
+                        <div class="human-modal-title">Human Approval Required</div>
+                        <div class="human-modal-subtitle">High-risk intervention needs your review</div>
+                    </div>
+                </div>
+            </div>
+            <div class="human-modal-body">
+                <div class="human-modal-section">
+                    <div class="human-modal-section-title">Why is approval needed?</div>
+                    <div class="human-modal-reason" id="humanModalReason">Loading...</div>
+                </div>
+                <div class="human-modal-section">
+                    <div class="human-modal-section-title">Proposed Intervention</div>
+                    <div class="human-modal-plan" id="humanModalPlan">Loading...</div>
+                </div>
+                <div class="human-modal-section">
+                    <div class="human-modal-section-title">Financial Impact</div>
+                    <div class="human-modal-roi-grid">
+                        <div class="human-modal-roi-card loss">
+                            <div class="human-modal-roi-label">Cost of Inaction</div>
+                            <div class="human-modal-roi-value" id="humanModalLoss">$0</div>
+                        </div>
+                        <div class="human-modal-roi-card cost">
+                            <div class="human-modal-roi-label">Mitigation Cost</div>
+                            <div class="human-modal-roi-value" id="humanModalCost">$0</div>
+                        </div>
+                        <div class="human-modal-roi-card savings">
+                            <div class="human-modal-roi-label">Net Savings</div>
+                            <div class="human-modal-roi-value" id="humanModalSavings">$0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="human-modal-section">
+                    <div class="human-modal-section-title">Additional Feedback (Optional)</div>
+                    <textarea class="human-modal-feedback" id="humanModalFeedback" placeholder="Add any notes or concerns..."></textarea>
+                </div>
+            </div>
+            <div class="human-modal-footer">
+                <button class="human-modal-btn reject" id="humanRejectBtn" onclick="submitHumanDecision('reject')">
+                    ✕ Reject
+                </button>
+                <button class="human-modal-btn approve" id="humanApproveBtn" onclick="submitHumanDecision('approve')">
+                    ✓ Approve Intervention
+                </button>
+            </div>
+        </div>
+    </div>
 
     <div class="app-container">
         <header class="header">
@@ -1025,6 +1309,11 @@
         let isFirstMessage = true;
         let isProcessing = false;
 
+        // Human intervention state
+        let currentSessionId = null;
+        let currentWorkflowId = null;
+        let pendingHumanDecision = false;
+
         // Backend configuration
         const API_CONFIG = {
             baseUrl: 'http://localhost:8000',
@@ -1035,8 +1324,13 @@
         // Iteration tracking
         let currentIteration = 1;
         let maxIterations = 3;
+        
+        // Current risk tracking - updated from backend or calculated locally
+        let currentRiskValue = 23; // Starting risk
+        let backendRiskData = null; // Will hold backend risk data when available
 
-        // Risk thresholds - simulated risk values for demo
+        // Risk thresholds - used as fallback when backend doesn't provide data
+        // These are dynamically overridden when backend sends real values
         const riskScenarios = {
             iteration1: { risk: 23, mitigated: 15.8 },
             iteration2: { risk: 15.8, mitigated: 11.2 },
@@ -1173,6 +1467,11 @@
             sendButton.disabled = true;
             currentIteration = 1;
             maxIterations = parseInt(document.getElementById('maxIterations').value);
+            
+            // Reset risk tracking for new conversation
+            currentRiskValue = 23;
+            backendRiskData = null;
+            window.latestROI = null;
 
             // Remove welcome message on first interaction
             if (isFirstMessage) {
@@ -1285,6 +1584,11 @@
         }
 
         function getCurrentRisk(iteration) {
+            // Prefer backend risk data if available
+            if (backendRiskData !== null) {
+                return backendRiskData;
+            }
+            // Fall back to local scenarios
             const scenario = riskScenarios[`iteration${iteration}`] || riskScenarios.iteration7;
             return scenario.mitigated;
         }
@@ -1460,6 +1764,11 @@
 
                 case 'iteration':
                     currentIteration = event.iteration;
+                    // Store backend risk value
+                    if (event.risk !== undefined) {
+                        backendRiskData = event.risk;
+                        currentRiskValue = event.risk;
+                    }
                     const iterationBadge = document.getElementById(`${workflowId}-iteration-badge`);
                     if (iterationBadge) {
                         iterationBadge.textContent = `Iteration ${event.iteration}/${maxIterations}`;
@@ -1482,8 +1791,30 @@
                     }
                     break;
 
+                case 'human_intervention_required':
+                    // Show human intervention modal
+                    currentSessionId = event.session_id;
+                    currentWorkflowId = workflowId;
+                    pendingHumanDecision = true;
+                    showHumanInterventionModal(event);
+                    
+                    // Update Skeptical card to show waiting for human
+                    const skepticalCard = document.getElementById(`${workflowId}-skeptical`);
+                    if (skepticalCard) {
+                        skepticalCard.classList.remove('working');
+                        skepticalCard.classList.add('human-waiting');
+                        skepticalCard.querySelector('.status-text').textContent = 'Awaiting Human';
+                    }
+                    break;
+
                 case 'roi_update':
                     console.log('ROI Update:', event.roi);
+                    // Store backend risk data for use by agents
+                    if (event.roi && event.roi.risk_reduction) {
+                        backendRiskData = 23 - event.roi.risk_reduction;
+                    }
+                    // Store ROI metrics for later use
+                    window.latestROI = event.roi;
                     break;
 
                 case 'complete':
@@ -1958,6 +2289,199 @@ ${roiTable}
 <br><strong>✅ Final risk: ${finalRisk}%</strong>${iterationNote}
 
 <br><br>Would you like me to focus on a specific area?`;
+        }
+
+        // Human Intervention Modal Functions
+        function showHumanInterventionModal(event) {
+            const modal = document.getElementById('humanModal');
+            const reasonEl = document.getElementById('humanModalReason');
+            const planEl = document.getElementById('humanModalPlan');
+            const lossEl = document.getElementById('humanModalLoss');
+            const costEl = document.getElementById('humanModalCost');
+            const savingsEl = document.getElementById('humanModalSavings');
+            const feedbackEl = document.getElementById('humanModalFeedback');
+
+            // Populate modal with event data
+            reasonEl.textContent = event.reason || 'High risk decision requires human approval';
+            planEl.textContent = event.plan || 'No plan details available';
+            
+            if (event.roi) {
+                lossEl.textContent = '$' + (event.roi.cost_of_inaction || 0).toLocaleString();
+                costEl.textContent = '$' + (event.roi.cost_of_mitigation || 0).toLocaleString();
+                savingsEl.textContent = '$' + (event.roi.net_savings || 0).toLocaleString();
+            }
+
+            feedbackEl.value = '';
+            modal.style.display = 'flex';
+        }
+
+        function hideHumanInterventionModal() {
+            const modal = document.getElementById('humanModal');
+            modal.style.display = 'none';
+        }
+
+        async function submitHumanDecision(decision) {
+            if (!currentSessionId) {
+                console.error('No session ID for human decision');
+                return;
+            }
+
+            const approveBtn = document.getElementById('humanApproveBtn');
+            const rejectBtn = document.getElementById('humanRejectBtn');
+            const feedback = document.getElementById('humanModalFeedback').value;
+
+            // Disable buttons while processing
+            approveBtn.disabled = true;
+            rejectBtn.disabled = true;
+            approveBtn.textContent = decision === 'approve' ? 'Processing...' : '✓ Approve Intervention';
+            rejectBtn.textContent = decision === 'reject' ? 'Processing...' : '✕ Reject';
+
+            try {
+                const response = await fetch(`${API_CONFIG.baseUrl}/api/human-decision`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: currentSessionId,
+                        decision: decision,
+                        feedback: feedback
+                    })
+                });
+
+                const result = await response.json();
+
+                // Hide modal
+                hideHumanInterventionModal();
+
+                // Update UI based on decision
+                if (decision === 'approve') {
+                    // Continue with Strategist execution
+                    await continueAfterHumanApproval(currentWorkflowId, result);
+                } else {
+                    // Show rejection in UI
+                    await showHumanRejection(currentWorkflowId, feedback);
+                }
+
+            } catch (error) {
+                console.error('Error submitting human decision:', error);
+                // Show error but allow retry
+                approveBtn.disabled = false;
+                rejectBtn.disabled = false;
+                approveBtn.textContent = '✓ Approve Intervention';
+                rejectBtn.textContent = '✕ Reject';
+                
+                alert('Error submitting decision. Please try again.');
+            }
+
+            pendingHumanDecision = false;
+            currentSessionId = null;
+        }
+
+        async function continueAfterHumanApproval(workflowId, result) {
+            // Update Skeptical to completed
+            const skepticalCard = document.getElementById(`${workflowId}-skeptical`);
+            if (skepticalCard) {
+                skepticalCard.classList.remove('human-waiting');
+                skepticalCard.classList.add('completed');
+                skepticalCard.querySelector('.status-text').textContent = 'Approved';
+                
+                const output = document.getElementById(`${workflowId}-skeptical-output`);
+                if (output) {
+                    output.innerHTML = `<strong>Human Decision:</strong> ✅ Intervention APPROVED by human operator`;
+                    output.style.display = 'block';
+                }
+            }
+
+            // Activate connector to Strategist
+            const connector = document.getElementById(`${workflowId}-connector-2`);
+            if (connector) {
+                connector.classList.add('active');
+            }
+
+            await sleep(500);
+
+            // Run Strategist
+            const strategistCard = document.getElementById(`${workflowId}-strategist`);
+            if (strategistCard) {
+                strategistCard.classList.remove('pending');
+                strategistCard.classList.add('working');
+                strategistCard.querySelector('.status-text').textContent = 'Executing';
+            }
+
+            await sleep(2000);
+
+            // Complete Strategist
+            if (strategistCard) {
+                strategistCard.classList.remove('working');
+                strategistCard.classList.add('completed');
+                strategistCard.querySelector('.status-text').textContent = 'Complete';
+            }
+
+            if (connector) {
+                connector.classList.remove('active');
+                connector.classList.add('completed');
+            }
+
+            // Show final summary
+            await sleep(500);
+            const summaryDiv = document.getElementById(`${workflowId}-summary`);
+            const summaryContent = document.getElementById(`${workflowId}-summary-content`);
+            
+            if (result.summary) {
+                try {
+                    const backendSummary = JSON.parse(result.summary);
+                    summaryContent.innerHTML = generateFinalSummaryFromBackend(backendSummary, currentIteration, 8);
+                } catch (e) {
+                    summaryContent.innerHTML = generateFinalSummary('approved intervention', currentIteration, 8);
+                }
+            } else {
+                summaryContent.innerHTML = generateFinalSummary('approved intervention', currentIteration, 8);
+            }
+            
+            summaryDiv.classList.add('visible');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Re-enable input
+            isProcessing = false;
+            sendButton.disabled = false;
+        }
+
+        async function showHumanRejection(workflowId, feedback) {
+            // Update Skeptical to show rejection
+            const skepticalCard = document.getElementById(`${workflowId}-skeptical`);
+            if (skepticalCard) {
+                skepticalCard.classList.remove('human-waiting');
+                skepticalCard.style.borderColor = 'rgba(239, 68, 68, 0.4)';
+                skepticalCard.style.background = 'rgba(239, 68, 68, 0.05)';
+                skepticalCard.querySelector('.status-text').textContent = 'Rejected';
+                
+                const output = document.getElementById(`${workflowId}-skeptical-output`);
+                if (output) {
+                    output.innerHTML = `<strong>Human Decision:</strong> ❌ Intervention REJECTED${feedback ? ` - "${feedback}"` : ''}`;
+                    output.style.display = 'block';
+                }
+            }
+
+            // Show rejection summary
+            const summaryDiv = document.getElementById(`${workflowId}-summary`);
+            const summaryContent = document.getElementById(`${workflowId}-summary-content`);
+            
+            summaryContent.innerHTML = `
+                <div style="color: #dc2626;">
+                    <strong>❌ Intervention Rejected by Human Operator</strong>
+                    ${feedback ? `<br><br><strong>Feedback:</strong> ${feedback}` : ''}
+                    <br><br>No actions have been taken. The system will continue monitoring the situation.
+                    <br><br>You can submit a new analysis request at any time.
+                </div>
+            `;
+            summaryDiv.classList.add('visible');
+            summaryDiv.style.background = 'linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(239, 68, 68, 0.05))';
+            summaryDiv.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+            
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Re-enable input
+            isProcessing = false;
+            sendButton.disabled = false;
         }
     </script>
 </body>

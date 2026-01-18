@@ -58,9 +58,9 @@ def init_arize_tracing() -> bool:
             # Use local Phoenix server (run `phoenix serve` first)
             tracer_provider = register(
                 project_name="chain-council",
-                endpoint="http://localhost:6007/v1/traces",
+                endpoint="http://localhost:6006/v1/traces",
             )
-            logger.info("✅ Phoenix tracing enabled (LOCAL) - view at http://localhost:6007")
+            logger.info("✅ Phoenix tracing enabled (LOCAL) - view at http://localhost:6006")
         else:
             # Use Arize Phoenix cloud
             tracer_provider = register(

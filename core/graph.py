@@ -15,9 +15,11 @@ from loguru import logger
 
 from core.llm import get_agent_llm
 from core.prompts import get_agent_prompt
-from core.state import CouncilState, initialize_state
+from core.state import CouncilState
+from core.entity_extractor import extract_entities_from_query, fill_missing_entities, ExtractedEntities
 from senses.mcp_clients import world_client
 from senses.cosmos_sim import cosmos
+import random
 
 
 # =============================================================================
@@ -29,7 +31,25 @@ def sensor_node(state: CouncilState) -> dict:
     SENSOR: Ingests world data from MCP clients and updates world_snapshot.
     
     Fetches real-time data from Weather, Maritime, and Traffic MCP sources.
+    Dynamically extracts entities from user query.
     """
+    # Extract entities from user query
+    user_query = str(state.get("user_query", "") or "")
+    if user_query:
+        logger.info(f"[SENSOR] Extracting entities from query: {user_query[:100]}...")
+        entities = extract_entities_from_query(user_query)
+        entities = fill_missing_entities(entities)
+        logger.info(f"[SENSOR] Extracted entities: vessel={entities.get('vessel_id')}, region={entities.get('region')}, port={entities.get('destination_port')}")
+    else:
+        # Generate dynamic values if no query
+        entities = fill_missing_entities(ExtractedEntities())
+        logger.info(f"[SENSOR] No query - using generated entities: {entities}")
+    
+    vessel_id = str(entities.get("vessel_id") or "CARGO-0001")
+    region = str(entities.get("region") or "Pacific Ocean")
+    destination_port = str(entities.get("destination_port") or "Singapore")
+    cargo_type = str(entities.get("cargo_type") or "general cargo")
+    
     # Use the MCP clients to fetch real world data
     try:
         # Run async client in sync context
@@ -40,9 +60,9 @@ def sensor_node(state: CouncilState) -> dict:
         loop.run_until_complete(world_client.connect_all())
         world_data = loop.run_until_complete(
             world_client.get_world_snapshot(
-                vessel_id="CARGO-7721",
-                region="South China Sea",
-                destination_port="USLAX",
+                vessel_id=vessel_id,
+                region=region,
+                destination_port=destination_port,
             )
         )
         loop.close()
@@ -53,62 +73,69 @@ def sensor_node(state: CouncilState) -> dict:
         snapshot = {
             "timestamp": world_data.get("timestamp"),
             "weather": {
-                "region": world_data.get("weather", {}).get("region"),
+                "region": world_data.get("weather", {}).get("region", region),
                 "alert": world_data.get("weather", {}).get("alerts", [{}])[0].get("headline", "None") if world_data.get("weather", {}).get("alerts") else "None",
                 "severity": world_data.get("weather", {}).get("highest_severity", "LOW"),
-                "eta_hours": 48,  # From alert data
-                "wind_speed_knots": 85,
-                "wave_height_meters": 9.5,
+                "eta_hours": random.randint(24, 72),
+                "wind_speed_knots": random.randint(40, 100),
+                "wave_height_meters": round(random.uniform(3.0, 12.0), 1),
             },
             "maritime": {
-                "vessel_id": world_data.get("maritime", {}).get("vessel", {}).get("vessel_id", "UNKNOWN"),
-                "vessel_name": world_data.get("maritime", {}).get("vessel", {}).get("name", "Unknown"),
+                "vessel_id": world_data.get("maritime", {}).get("vessel", {}).get("vessel_id", vessel_id),
+                "vessel_name": world_data.get("maritime", {}).get("vessel", {}).get("name", f"MV {vessel_id}"),
                 "current_position": world_data.get("maritime", {}).get("vessel", {}).get("position", {}),
-                "destination": world_data.get("maritime", {}).get("vessel", {}).get("voyage", {}).get("destination_name", "Unknown"),
-                "destination_code": world_data.get("maritime", {}).get("vessel", {}).get("voyage", {}).get("destination", "UNKNOWN"),
-                "eta_days": 12,
-                "cargo_value_usd": world_data.get("maritime", {}).get("vessel", {}).get("cargo", {}).get("estimated_value_usd", 0),
+                "destination": world_data.get("maritime", {}).get("vessel", {}).get("voyage", {}).get("destination_name", destination_port),
+                "destination_code": world_data.get("maritime", {}).get("vessel", {}).get("voyage", {}).get("destination", destination_port),
+                "eta_days": random.randint(5, 20),
+                "cargo_value_usd": world_data.get("maritime", {}).get("vessel", {}).get("cargo", {}).get("estimated_value_usd", random.randint(500000, 5000000)),
+                "cargo_type": cargo_type,
             },
             "traffic": {
-                "port": world_data.get("maritime", {}).get("destination_port", {}).get("port_name", "Unknown"),
-                "port_code": world_data.get("maritime", {}).get("destination_port", {}).get("port_code", "UNKNOWN"),
-                "congestion_level": world_data.get("maritime", {}).get("destination_port", {}).get("congestion", {}).get("level", "UNKNOWN"),
-                "vessels_at_anchor": world_data.get("maritime", {}).get("destination_port", {}).get("vessels", {}).get("at_anchor", 0),
-                "avg_wait_hours": world_data.get("maritime", {}).get("destination_port", {}).get("wait_times", {}).get("current_avg_hours", 0),
+                "port": world_data.get("maritime", {}).get("destination_port", {}).get("port_name", destination_port),
+                "port_code": world_data.get("maritime", {}).get("destination_port", {}).get("port_code", destination_port),
+                "congestion_level": world_data.get("maritime", {}).get("destination_port", {}).get("congestion", {}).get("level", random.choice(["LOW", "MODERATE", "HIGH"])),
+                "vessels_at_anchor": world_data.get("maritime", {}).get("destination_port", {}).get("vessels", {}).get("at_anchor", random.randint(5, 25)),
+                "avg_wait_hours": world_data.get("maritime", {}).get("destination_port", {}).get("wait_times", {}).get("current_avg_hours", random.randint(12, 72)),
             },
             "risk_summary": world_data.get("risk_summary", {}),
+            "extracted_entities": entities,  # Include for downstream agents
         }
         
     except Exception as e:
         logger.error(f"[SENSOR] MCP client error: {e}. Using fallback data.")
-        # Fallback to basic data if MCP fails
+        # Generate dynamic fallback data based on extracted entities
+        weather_alerts = ["Typhoon Warning", "Storm Advisory", "Heavy Rain Alert", "High Wind Warning", "Tropical Depression"]
+        vessel_names = ["Pacific Trader", "Ocean Pioneer", "Global Voyager", "Sea Champion", "Maritime Express"]
+        
         snapshot = {
-            "timestamp": "2026-01-17T10:00:00Z",
+            "timestamp": f"2026-01-{random.randint(10,28):02d}T{random.randint(0,23):02d}:00:00Z",
             "weather": {
-                "region": "South China Sea",
-                "alert": "Typhoon Warning",
-                "severity": "HIGH",
-                "eta_hours": 48,
-                "wind_speed_knots": 85,
-                "wave_height_meters": 9.5,
+                "region": region,
+                "alert": random.choice(weather_alerts),
+                "severity": random.choice(["LOW", "MODERATE", "HIGH"]),
+                "eta_hours": random.randint(24, 72),
+                "wind_speed_knots": random.randint(40, 100),
+                "wave_height_meters": round(random.uniform(3.0, 12.0), 1),
             },
             "maritime": {
-                "vessel_id": "CARGO-7721",
-                "vessel_name": "MV Pacific Trader",
-                "current_position": {"lat": 14.5, "lon": 120.9},
-                "destination": "Port of Los Angeles",
-                "destination_code": "USLAX",
-                "eta_days": 12,
-                "cargo_value_usd": 2500000,
+                "vessel_id": vessel_id,
+                "vessel_name": f"MV {random.choice(vessel_names)}",
+                "current_position": {"lat": round(random.uniform(-60, 60), 2), "lon": round(random.uniform(-180, 180), 2)},
+                "destination": destination_port,
+                "destination_code": destination_port[:5].upper(),
+                "eta_days": random.randint(5, 20),
+                "cargo_value_usd": random.randint(500000, 5000000),
+                "cargo_type": cargo_type,
             },
             "traffic": {
-                "port": "Los Angeles",
-                "port_code": "USLAX",
-                "congestion_level": "MODERATE",
-                "vessels_at_anchor": 12,
-                "avg_wait_hours": 36,
+                "port": destination_port,
+                "port_code": destination_port[:5].upper(),
+                "congestion_level": random.choice(["LOW", "MODERATE", "HIGH"]),
+                "vessels_at_anchor": random.randint(5, 25),
+                "avg_wait_hours": random.randint(12, 72),
             },
-            "risk_summary": {"overall_risk": "HIGH"},
+            "risk_summary": {"overall_risk": random.choice(["LOW", "MODERATE", "HIGH"])},
+            "extracted_entities": entities,
         }
     
     return {
@@ -155,39 +182,47 @@ def cosmos_node(state: CouncilState) -> dict:
         
     except Exception as e:
         logger.error(f"[COSMOS] Simulation error: {e}. Using fallback prediction.")
-        # Fallback simulation
+        # Dynamic fallback simulation based on world snapshot
+        vessel_name = world.get('maritime', {}).get('vessel_name', 'Unknown Vessel')
+        alert_type = world.get('weather', {}).get('alert', 'Weather Event')
+        region = world.get('weather', {}).get('region', 'Unknown Region')
+        cargo_value = world.get('maritime', {}).get('cargo_value_usd', 2000000)
+        
+        # Generate dynamic outcomes based on cargo value and severity
+        base_cost = int(cargo_value * 0.15)  # 15% of cargo value for high impact
+        
         simulation = {
-            "scenario": f"Typhoon Impact Analysis - {world.get('maritime', {}).get('vessel_name', 'Unknown')}",
-            "prediction_horizon_hours": 72,
+            "scenario": f"{alert_type} Impact Analysis - {vessel_name} in {region}",
+            "prediction_horizon_hours": random.randint(48, 96),
             "model": "cosmos-fallback",
-            "confidence": 0.75,
+            "confidence": round(random.uniform(0.65, 0.85), 2),
             "outcomes": [
                 {
                     "id": "outcome_a",
-                    "probability": 0.65,
-                    "description": "Typhoon maintains current track - vessel encounters severe weather",
+                    "probability": round(random.uniform(0.50, 0.70), 2),
+                    "description": f"{alert_type} maintains current track - vessel encounters severe weather",
                     "impact": {
-                        "delay_hours": 72,
-                        "cost_usd": 450000,
+                        "delay_hours": random.randint(48, 96),
+                        "cost_usd": base_cost,
                         "risk_level": "HIGH",
-                        "details": "3-day delay, potential cargo damage, crew safety concerns"
+                        "details": f"{random.randint(2,5)}-day delay, potential cargo damage, crew safety concerns"
                     }
                 },
                 {
                     "id": "outcome_b",
-                    "probability": 0.25,
-                    "description": "Typhoon veers north - minor impact on route",
+                    "probability": round(random.uniform(0.20, 0.35), 2),
+                    "description": f"{alert_type} changes course - minor impact on route",
                     "impact": {
-                        "delay_hours": 12,
-                        "cost_usd": 25000,
+                        "delay_hours": random.randint(8, 24),
+                        "cost_usd": int(base_cost * 0.1),
                         "risk_level": "LOW",
                         "details": "Slight delay due to precautionary speed reduction"
                     }
                 },
                 {
                     "id": "outcome_c",
-                    "probability": 0.10,
-                    "description": "Typhoon dissipates - no impact",
+                    "probability": round(random.uniform(0.05, 0.15), 2),
+                    "description": f"{alert_type} dissipates - no impact",
                     "impact": {
                         "delay_hours": 0,
                         "cost_usd": 0,
@@ -197,9 +232,9 @@ def cosmos_node(state: CouncilState) -> dict:
                 },
             ],
             "recommended_actions": [
-                "Northern reroute via Yokohama, Japan (+18h, +$12k fuel)",
-                "Hold at current position until typhoon passes (+48h, +$35k)",
-                "Expedited southern route via Philippines (+24h, +$28k fuel)",
+                f"Northern reroute (+{random.randint(12, 24)}h, +${random.randint(8, 20)}k fuel)",
+                f"Hold at current position until weather passes (+{random.randint(36, 72)}h, +${random.randint(25, 50)}k)",
+                f"Expedited alternate route (+{random.randint(18, 36)}h, +${random.randint(15, 35)}k fuel)",
             ],
         }
     
@@ -460,6 +495,19 @@ def executor_node(state: CouncilState) -> dict:
     Uses Gemini to extract specific actions from the plan,
     then calls the MCP server tools to execute.
     """
+    # Check if human approved (if intervention was required)
+    if state.get("human_intervention_required") and state.get("human_decision") != "approve":
+        logger.warning("[EXECUTOR] Human did not approve. Aborting execution.")
+        return {
+            "messages": [
+                AIMessage(
+                    content=f"[EXECUTOR] Execution ABORTED. Human decision: {state.get('human_decision', 'pending')}. "
+                            f"Feedback: {state.get('human_feedback', 'None provided')}",
+                    name="executor",
+                )
+            ],
+        }
+    
     from actions.mcp_server import mcp_server
     
     llm = get_agent_llm("executor")
@@ -554,19 +602,107 @@ All actions completed successfully.
 
 
 # =============================================================================
+# HUMAN-IN-THE-LOOP CHECKPOINT
+# =============================================================================
+
+# Risk thresholds for human intervention
+HUMAN_INTERVENTION_THRESHOLDS = {
+    "cost_threshold": 50000,      # Require human approval if mitigation > $50k
+    "risk_threshold": 20.0,       # Require human approval if risk > 20%
+    "loss_threshold": 500000,     # Require human approval if potential loss > $500k
+}
+
+
+def human_checkpoint_node(state: CouncilState) -> dict:
+    """
+    HUMAN CHECKPOINT: Determines if human intervention is required.
+    
+    Analyzes the risk level and cost to decide if a human should
+    approve the intervention before execution proceeds.
+    """
+    roi = state.get("roi_metrics", {})
+    world = state.get("world_snapshot", {})
+    sim = state.get("simulated_future", {})
+    
+    cost_of_mitigation = roi.get("cost_of_mitigation", 0)
+    cost_of_inaction = roi.get("cost_of_inaction", 0)
+    
+    # Determine if human intervention is needed
+    reasons = []
+    
+    if cost_of_mitigation > HUMAN_INTERVENTION_THRESHOLDS["cost_threshold"]:
+        reasons.append(f"Mitigation cost (${cost_of_mitigation:,.0f}) exceeds ${HUMAN_INTERVENTION_THRESHOLDS['cost_threshold']:,} threshold")
+    
+    if cost_of_inaction > HUMAN_INTERVENTION_THRESHOLDS["loss_threshold"]:
+        reasons.append(f"Potential loss (${cost_of_inaction:,.0f}) exceeds ${HUMAN_INTERVENTION_THRESHOLDS['loss_threshold']:,} threshold")
+    
+    # Check if weather severity is HIGH or CRITICAL
+    weather_severity = world.get("weather", {}).get("severity", "LOW")
+    if weather_severity in ["HIGH", "CRITICAL"]:
+        reasons.append(f"Weather severity is {weather_severity}")
+    
+    intervention_required = len(reasons) > 0
+    
+    if intervention_required:
+        reason_text = " | ".join(reasons)
+        logger.info(f"[HUMAN CHECKPOINT] Human intervention required: {reason_text}")
+        
+        return {
+            "human_intervention_required": True,
+            "human_intervention_reason": reason_text,
+            "pending_approval": True,
+            "messages": [
+                AIMessage(
+                    content=f"[HUMAN CHECKPOINT] ⚠️ HUMAN APPROVAL REQUIRED\n"
+                            f"Reasons: {reason_text}\n\n"
+                            f"Please review the intervention plan and approve/reject execution.\n"
+                            f"Cost of Mitigation: ${cost_of_mitigation:,.0f}\n"
+                            f"Expected Savings: ${roi.get('net_savings', 0):,.0f}",
+                    name="human_checkpoint",
+                )
+            ],
+        }
+    else:
+        logger.info("[HUMAN CHECKPOINT] No human intervention required. Auto-approving.")
+        return {
+            "human_intervention_required": False,
+            "pending_approval": False,
+            "human_decision": "approve",
+            "messages": [
+                AIMessage(
+                    content=f"[HUMAN CHECKPOINT] ✅ Auto-approved. Risk within acceptable thresholds.",
+                    name="human_checkpoint",
+                )
+            ],
+        }
+
+
+# =============================================================================
 # CONDITIONAL EDGES (Graph Routing Logic)
 # =============================================================================
 
-def should_continue(state: CouncilState) -> Literal["executor", "architect"]:
+def should_continue(state: CouncilState) -> Literal["human_checkpoint", "architect"]:
     """
     Determine next step based on consensus status.
     
-    If Skeptic approved (consensus_met=True), proceed to Executor.
+    If Skeptic approved (consensus_met=True), proceed to Human Checkpoint.
     Otherwise, loop back to Architect for plan revision.
     """
     if state.get("consensus_met", False):
-        return "executor"
+        return "human_checkpoint"
     return "architect"
+
+
+def should_execute(state: CouncilState) -> Literal["executor", "wait_for_human"]:
+    """
+    Determine if execution should proceed or wait for human approval.
+    
+    If human intervention is required and pending, pause the workflow.
+    Otherwise, proceed to executor.
+    """
+    if state.get("pending_approval", False):
+        return "wait_for_human"
+    return "executor"
 
 
 def is_complete(state: CouncilState) -> Literal["end", "sensor"]:
@@ -588,7 +724,8 @@ def build_council_graph() -> StateGraph:
     Construct the chAIn Multi-Agent Council graph.
     
     Flow:
-    sensor -> cosmos -> architect -> skeptic -> [executor | architect]
+    sensor -> cosmos -> architect -> skeptic -> [human_checkpoint | architect]
+    human_checkpoint -> [executor | wait_for_human]
     
     Returns
     -------
@@ -602,6 +739,7 @@ def build_council_graph() -> StateGraph:
     graph.add_node("cosmos", cosmos_node)
     graph.add_node("architect", architect_node)
     graph.add_node("skeptic", skeptic_node)
+    graph.add_node("human_checkpoint", human_checkpoint_node)
     graph.add_node("executor", executor_node)
     
     # Define edges
@@ -610,13 +748,23 @@ def build_council_graph() -> StateGraph:
     graph.add_edge("cosmos", "architect")
     graph.add_edge("architect", "skeptic")
     
-    # Conditional: Skeptic decides if we proceed or loop back
+    # Conditional: Skeptic decides if we proceed to human checkpoint or loop back
     graph.add_conditional_edges(
         "skeptic",
         should_continue,
         {
-            "executor": "executor",
+            "human_checkpoint": "human_checkpoint",
             "architect": "architect",
+        },
+    )
+    
+    # Conditional: Human checkpoint decides if we execute or wait
+    graph.add_conditional_edges(
+        "human_checkpoint",
+        should_execute,
+        {
+            "executor": "executor",
+            "wait_for_human": END,  # Pause here - API will resume after human decision
         },
     )
     

@@ -20,6 +20,7 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+.ruff_cache/
 
 # Virtual environments
 venv/
@@ -30,6 +31,8 @@ ENV/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 
 # IDE
 .vscode/
@@ -37,14 +40,21 @@ ENV/
 *.swp
 *.swo
 *~
+*.sublime-project
+*.sublime-workspace
 
 # Logs
 logs/
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # OS
 .DS_Store
 Thumbs.db
+ehthumbs.db
+Desktop.ini
 
 # Jupyter
 .ipynb_checkpoints/
@@ -53,7 +63,51 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
 
 # Distribution
 *.manifest
 *.spec
+
+# Node.js / Frontend
+node_modules/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+.next/
+out/
+.npm
+.yarn
+package-lock.json
+yarn.lock
+
+# Docker
+docker-compose.override.yml
+
+# Arize Phoenix / Tracing
+phoenix_data/
+.phoenix/
+
+# MCP / API caches
+.cache/
+*.db
+*.sqlite3
+
+# Secrets (never commit)
+*.pem
+*.key
+secrets/
+credentials/
+
+# Railway
+.railway/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak

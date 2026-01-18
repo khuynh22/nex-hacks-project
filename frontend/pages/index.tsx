@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { AgentCard } from '../components/AgentCard';
 import { Tick } from '../components/Tick';
 
@@ -52,13 +53,13 @@ export default function Home() {
     <div className="bg-white min-h-screen relative w-full">
       {/* Navigation */}
       <nav className="absolute top-[73px] right-[145px] flex gap-[34px] items-center border-none">
-        <div className="h-[19px] w-[83px] relative">
-          <p className="absolute inset-0 font-medium text-[16px] text-gray-900 hover:text-violet-600 cursor-pointer transition-colors">
+        <Link href="/dashboard" className="h-[19px] relative">
+          <p className="font-medium text-[16px] text-gray-900 hover:text-violet-600 cursor-pointer transition-colors">
             Dashboard
           </p>
-        </div>
-        <div className="h-[19px] w-[83px] relative">
-          <p className="absolute inset-0 font-normal text-[16px] text-gray-600 hover:text-violet-600 cursor-pointer transition-colors">
+        </Link>
+        <div className="h-[19px] relative">
+          <p className="font-normal text-[16px] text-gray-600 hover:text-violet-600 cursor-pointer transition-colors">
             Analytics
           </p>
         </div>
@@ -77,11 +78,13 @@ export default function Home() {
 
         {/* CTA Button */}
         <div className="inline-grid grid-cols-[max-content] grid-rows-[max-content] items-start justify-items-start leading-[0]">
-          <button className="bg-gradient-to-b from-[#497cff] to-[#001664] flex h-[70px] items-center justify-center px-[32px] py-[22px] rounded-[8px] text-white">
-            <span className="font-normal text-[20px] text-center">
-              Start analyzing
-            </span>
-          </button>
+          <Link href="/dashboard">
+            <button className="bg-gradient-to-b from-[#497cff] to-[#001664] flex h-[70px] items-center justify-center px-[32px] py-[22px] rounded-[8px] text-white hover:opacity-90 transition-opacity">
+              <span className="font-normal text-[20px] text-center">
+                Start analyzing
+              </span>
+            </button>
+          </Link>
         </div>
       </div>
 

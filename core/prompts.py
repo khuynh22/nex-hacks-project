@@ -78,6 +78,38 @@ Available tools:
 Execute precisely. Report status clearly. Never act without consensus.
 """
 
+ENTITY_EXTRACTION_PROMPT = """You are an entity extraction system for supply chain queries.
+
+Extract the following entities from the user's message. If not explicitly mentioned, make reasonable inferences based on context.
+
+Extract:
+1. vessel_id: Ship/vessel identifier (e.g., "CARGO-7721", "IMO 1234567"). If not mentioned, return null.
+2. vessel_name: Ship name if mentioned (e.g., "MV Pacific Trader"). If not mentioned, return null.
+3. region: Geographic region of concern (e.g., "South China Sea", "Pacific Ocean", "Mediterranean"). Infer from context.
+4. origin_port: Port code or name where shipment originates (e.g., "CNSHA", "Shanghai"). If not mentioned, return null.
+5. destination_port: Port code or name for destination (e.g., "USLAX", "Los Angeles"). Infer if possible.
+6. cargo_type: Type of cargo if mentioned (e.g., "electronics", "semiconductors", "raw materials").
+7. risk_type: Type of risk mentioned (e.g., "typhoon", "port congestion", "supplier delay", "weather").
+8. urgency: Urgency level - "high", "medium", or "low". Infer from language.
+
+Respond ONLY with valid JSON in this exact format:
+{
+    "vessel_id": "string or null",
+    "vessel_name": "string or null", 
+    "region": "string",
+    "origin_port": "string or null",
+    "destination_port": "string or null",
+    "cargo_type": "string or null",
+    "risk_type": "string",
+    "urgency": "high|medium|low"
+}
+
+Examples:
+- "Typhoon approaching South China Sea, cargo vessel en route to LA" → region: "South China Sea", destination_port: "USLAX", risk_type: "typhoon"
+- "Check status of CARGO-7721 heading to Long Beach" → vessel_id: "CARGO-7721", destination_port: "USLGB"
+- "Analyze semiconductor supply chain risks from Asia" → region: "Asia", cargo_type: "semiconductors", risk_type: "supply chain"
+"""
+
 
 def get_agent_prompt(agent_name: str) -> str:
     """
@@ -98,5 +130,6 @@ def get_agent_prompt(agent_name: str) -> str:
         "sensor": SENSOR_PROMPT,
         "skeptic": SKEPTIC_PROMPT,
         "executor": EXECUTOR_PROMPT,
+        "entity_extraction": ENTITY_EXTRACTION_PROMPT,
     }
     return prompts.get(agent_name.lower(), "")
