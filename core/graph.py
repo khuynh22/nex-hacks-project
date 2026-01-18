@@ -334,6 +334,9 @@ Respond with your analysis and plan. End with a JSON block containing the ROI:
             except (json.JSONDecodeError, ValueError):
                 logger.warning("Could not parse ROI JSON from architect response")
         
+        # Always recalculate net_savings to ensure correct math
+        roi["net_savings"] = roi["cost_of_inaction"] - roi["cost_of_mitigation"]
+        
         logger.info(f"[ARCHITECT] Plan proposed. Net savings: ${roi['net_savings']:,.0f}")
         
         return {
