@@ -58,6 +58,22 @@ By leveraging **NVIDIA Cosmos World Models** (deployed on AWS SageMaker) and a *
    streamlit run frontend/dashboard.py
    ```
 
+### 🐳 Docker
+
+1. **Build the image**
+   ```bash
+   docker build -t chain .
+   ```
+
+2. **Run the container**
+   ```bash
+   docker run -p 8000:8000 --env-file .env chain
+   ```
+
+3. **Access the API**
+   - Health check: http://localhost:8000/health
+   - API docs: http://localhost:8000/docs
+
 ---
 
 ## �👥 1. The Team (Pod-Based Coordination)
@@ -84,7 +100,7 @@ By leveraging **NVIDIA Cosmos World Models** (deployed on AWS SageMaker) and a *
 │   └── prompts.py         # Detailed Agent System Prompts
 │
 ├── /senses                # THE SENSES (Sensor)
-│   ├── cosmos_sim.py      # NVIDIA Cosmos model on AWS SageMaker integration
+│   ├── cosmos.py          # AWS SageMaker LLM for scenario prediction
 │   └── mcp_clients.py     # Weather, Maritime, and Traffic MCP data
 │
 ├── /actions               # THE HANDS (Executor)

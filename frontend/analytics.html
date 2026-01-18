@@ -1316,9 +1316,9 @@
 
         // Backend configuration
         const API_CONFIG = {
-            baseUrl: 'http://localhost:8000',
+            baseUrl: '',  // Empty = same origin (works in Docker)
             useBackend: true,  // Set to false to use local simulation only
-            useMock: true      // Use /api/chat/mock endpoint (works without full LangGraph)
+            useMock: false     // Use real /api/chat/stream endpoint with Cosmos
         };
 
         // Iteration tracking
@@ -1346,7 +1346,7 @@
             {
                 id: 'observer',
                 name: 'Observer',
-                description: 'Collecting and analyzing data',
+                description: 'Collecting MCP sensor data',
                 icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                     <circle cx="12" cy="12" r="3"/>
@@ -1367,6 +1367,20 @@
                         return `<strong>Data Collection Complete:</strong>${iterationSuffix} Scanned ${2847 + iteration * 100} potential suppliers across ${15 + iteration} countries. Quality certifications verified. Financial stability scores computed.`;
                     }
                     return `<strong>Data Collection Complete:</strong>${iterationSuffix} Gathered real-time data from maritime APIs, weather services, and inventory systems. Processed ${500 + iteration * 50}+ data points for analysis.`;
+                }
+            },
+            {
+                id: 'cosmos',
+                name: 'Cosmos',
+                description: 'Physics-aware simulation',
+                icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                    <path d="M2 12h20"/>
+                </svg>`,
+                workingText: 'Running world simulation on AWS SageMaker...',
+                getOutput: (message, iteration) => {
+                    return `<strong>🌌 Cosmos Simulation:</strong> Physics-aware prediction complete. See detailed reasoning above.`;
                 }
             },
             {
@@ -1594,8 +1608,8 @@
         }
 
         function resetAgentsForIteration(workflowId, fromAgent) {
-            // Reset Observer and Architect to pending state for re-iteration
-            const agentsToReset = fromAgent === 0 ? ['observer', 'architect'] : ['observer', 'architect'];
+            // Reset Observer, Cosmos, and Architect to pending state for re-iteration
+            const agentsToReset = fromAgent === 0 ? ['observer', 'cosmos', 'architect'] : ['observer', 'cosmos', 'architect'];
 
             agentsToReset.forEach(agentId => {
                 const card = document.getElementById(`${workflowId}-${agentId}`);
@@ -1689,6 +1703,7 @@
         async function handleBackendEvent(workflowId, event, originalMessage) {
             const agentMap = {
                 'observer': 'observer',
+                'cosmos': 'cosmos',
                 'architect': 'architect',
                 'skeptical': 'skeptical',
                 'strategist': 'strategist'
@@ -1719,7 +1734,13 @@
                     const thinkAgent = agentMap[event.agent] || event.agent;
                     const thinkOutputDiv = document.getElementById(`${workflowId}-${thinkAgent}-output`);
                     if (thinkOutputDiv && event.content) {
-                        thinkOutputDiv.innerHTML = `<em>${event.content}</em>`;
+                        // Show full reasoning content from backend (including Cosmos)
+                        const formattedContent = event.content
+                            .replace(/\[COSMOS\]/g, '<strong>🌌 COSMOS:</strong>')
+                            .replace(/\[SENSOR\]/g, '<strong>👁️ SENSOR:</strong>')
+                            .replace(/\[ARCHITECT\]/g, '<strong>🏗️ ARCHITECT:</strong>')
+                            .replace(/\[SKEPTIC\]/g, '<strong>🔍 SKEPTIC:</strong>');
+                        thinkOutputDiv.innerHTML = formattedContent;
                         thinkOutputDiv.style.display = 'block';
                     }
                     break;
@@ -1943,7 +1964,7 @@ ${roiTable}
 
         // Local simulation (fallback)
         async function runAgentChainLocal(workflowId, message) {
-            const delays = [1500, 2000, 1800, 1500]; // Time each agent "works"
+            const delays = [1500, 1500, 2000, 1800, 1500]; // Time each agent "works" (observer, cosmos, architect, skeptical, strategist)
 
             while (currentIteration <= maxIterations) {
                 // Update iteration badge
@@ -1952,8 +1973,8 @@ ${roiTable}
                     iterationBadge.textContent = `Iteration ${currentIteration}/${maxIterations}`;
                 }
 
-                // Run through Observer, Architect, Skeptical
-                for (let i = 0; i < 3; i++) {
+                // Run through Observer, Cosmos, Architect, Skeptical (first 4 agents)
+                for (let i = 0; i < 4; i++) {
                     const agent = agents[i];
                     const card = document.getElementById(`${workflowId}-${agent.id}`);
                     const outputDiv = document.getElementById(`${workflowId}-${agent.id}-output`);
@@ -2041,8 +2062,8 @@ ${roiTable}
                 }
             }
 
-            // Run Strategist (final agent)
-            const strategist = agents[3];
+            // Run Strategist (final agent - now index 4 with cosmos added)
+            const strategist = agents[4];
             const strategistCard = document.getElementById(`${workflowId}-${strategist.id}`);
 
             strategistCard.classList.remove('pending');

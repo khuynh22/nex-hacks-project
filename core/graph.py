@@ -18,7 +18,7 @@ from core.prompts import get_agent_prompt
 from core.state import CouncilState
 from core.entity_extractor import extract_entities_from_query, fill_missing_entities, ExtractedEntities
 from senses.mcp_clients import world_client
-from senses.cosmos_sim import cosmos
+from senses.cosmos import cosmos
 import random
 
 
@@ -246,18 +246,33 @@ def cosmos_node(state: CouncilState) -> dict:
     simulation["expected_loss_if_no_action"] = expected_loss
     
     primary_outcome = simulation.get("outcomes", [{}])[0]
+    cosmos_analysis = simulation.get("cosmos_analysis", "")
+    
+    # Build detailed content with Cosmos reasoning
+    content_parts = [
+        f"🌌 **COSMOS Physics Simulation Complete**\n",
+        f"**Scenario:** {simulation.get('scenario', 'Unknown')}\n",
+        f"**Model:** {simulation.get('model', 'unknown')} (confidence: {simulation.get('confidence', 0)*100:.0f}%)\n",
+        f"**Prediction Horizon:** {simulation.get('prediction_horizon_hours', 0)} hours\n\n",
+        f"**Primary Risk ({primary_outcome.get('probability', 0)*100:.0f}% probability):**\n",
+        f"  {primary_outcome.get('description', 'Unknown')}\n",
+        f"  Impact: {primary_outcome.get('impact', {}).get('delay_hours', 0)}h delay, ${primary_outcome.get('impact', {}).get('cost_usd', 0):,} cost\n\n",
+        f"**Expected Loss if No Action:** ${expected_loss:,.0f}\n\n",
+        f"**Recommended Actions:**\n",
+    ]
+    
+    for i, action in enumerate(simulation.get('recommended_actions', ['None'])[:3], 1):
+        content_parts.append(f"  {i}. {action}\n")
+    
+    # Add Cosmos model analysis if available
+    if cosmos_analysis:
+        content_parts.append(f"\n**Cosmos Model Analysis:**\n{cosmos_analysis[:800]}...")
     
     return {
         "simulated_future": simulation,
         "messages": [
             AIMessage(
-                content=f"[COSMOS] Physics simulation complete: {simulation.get('scenario', 'Unknown')}\n"
-                        f"• Model: {simulation.get('model', 'unknown')} (confidence: {simulation.get('confidence', 0)*100:.0f}%)\n"
-                        f"• Horizon: {simulation.get('prediction_horizon_hours', 0)}h\n"
-                        f"• Primary outcome ({primary_outcome.get('probability', 0)*100:.0f}%): "
-                        f"{primary_outcome.get('description', 'Unknown')}\n"
-                        f"• Expected loss if no action: ${expected_loss:,.0f}\n"
-                        f"• Top recommendation: {simulation.get('recommended_actions', ['None'])[0]}",
+                content="".join(content_parts),
                 name="cosmos",
             )
         ],

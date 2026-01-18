@@ -107,7 +107,7 @@ pending_sessions: dict = {}
 # Map backend nodes to frontend agent names
 NODE_TO_AGENT = {
     "sensor": "observer",
-    "cosmos": "observer",  # Both are part of "observation" phase
+    "cosmos": "cosmos",    # Cosmos gets its own display for physics simulation
     "architect": "architect",
     "skeptic": "skeptical",
     "human_checkpoint": "human",  # Human intervention checkpoint
@@ -115,7 +115,8 @@ NODE_TO_AGENT = {
 }
 
 AGENT_DESCRIPTIONS = {
-    "observer": "Scanning global data sources and running simulations...",
+    "observer": "Scanning global data sources from MCP sensors...",
+    "cosmos": "Running physics-aware simulation on AWS SageMaker...",
     "architect": "Analyzing risks and designing intervention strategies...",
     "skeptical": "Challenging assumptions and validating ROI projections...",
     "human": "Awaiting human approval for high-risk intervention...",
@@ -188,8 +189,8 @@ async def chat_stream(request: ChatRequest):
                     for msg in messages:
                         content = msg.content if hasattr(msg, 'content') else str(msg)
 
-                        # Send thinking update
-                        yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent_name, 'content': content[:200]})}\n\n"
+                        # Send thinking update - include full Cosmos reasoning (up to 1000 chars)
+                        yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent_name, 'content': content[:1000]})}\n\n"
 
                     # Check for human intervention required
                     if "pending_approval" in updates and updates["pending_approval"]:
@@ -326,7 +327,30 @@ def generate_final_summary(state: CouncilState, message: str, iterations: int, f
     # Extract key information
     cost_inaction = roi.get("cost_of_inaction", 300000)
     cost_mitigation = roi.get("cost_of_mitigation", 12000)
-    net_savings = roi.get("net_savings", cost_inaction - cost_mitigation)
+    
+    # Correct ROI calculation:
+    # Net Savings = (Baseline Loss - Residual Loss) - Intervention Cost
+    # ROI = Net Savings / Cost × 100
+
+    baseline_loss = int(cost_inaction)
+    
+    # Northern Reroute option
+    northern_cost = int(cost_mitigation * 0.8)
+    northern_residual_loss = int(cost_inaction * 0.2)
+    northern_net_savings = baseline_loss - northern_residual_loss - northern_cost
+    northern_roi = int(northern_net_savings / northern_cost * 100) if northern_cost > 0 else 0
+
+    # Southern Route option
+    southern_cost = int(cost_mitigation * 1.2)
+    southern_residual_loss = int(cost_inaction * 0.15)
+    southern_net_savings = baseline_loss - southern_residual_loss - southern_cost
+    southern_roi = int(southern_net_savings / southern_cost * 100) if southern_cost > 0 else 0
+
+    # Combined Strategy option
+    combined_cost = int(cost_mitigation)
+    combined_residual_loss = int(cost_inaction * 0.1)
+    combined_net_savings = baseline_loss - combined_residual_loss - combined_cost
+    combined_roi = int(combined_net_savings / combined_cost * 100) if combined_cost > 0 else 0
 
     vessel_name = world.get("maritime", {}).get("vessel_name", "Unknown Vessel")
     weather_alert = world.get("weather", {}).get("alert", "No alerts")
@@ -336,33 +360,33 @@ def generate_final_summary(state: CouncilState, message: str, iterations: int, f
         {
             "name": "Do Nothing",
             "cost": 0,
-            "potentialLoss": int(cost_inaction),
-            "netSavings": int(-cost_inaction),
+            "potentialLoss": baseline_loss,
+            "netSavings": -baseline_loss,
             "roi": -100,
             "isBaseline": True
         },
         {
             "name": "Northern Reroute (Yokohama)",
-            "cost": int(cost_mitigation * 0.8),
-            "potentialLoss": int(cost_inaction * 0.2),
-            "netSavings": int(net_savings * 0.9),
-            "roi": int((net_savings * 0.9) / (cost_mitigation * 0.8) * 100) if cost_mitigation > 0 else 0,
+            "cost": northern_cost,
+            "potentialLoss": northern_residual_loss,
+            "netSavings": northern_net_savings,
+            "roi": northern_roi,
             "isRecommended": False
         },
         {
             "name": "Southern Route (Philippines)",
-            "cost": int(cost_mitigation * 1.2),
-            "potentialLoss": int(cost_inaction * 0.15),
-            "netSavings": int(net_savings * 0.85),
-            "roi": int((net_savings * 0.85) / (cost_mitigation * 1.2) * 100) if cost_mitigation > 0 else 0,
+            "cost": southern_cost,
+            "potentialLoss": southern_residual_loss,
+            "netSavings": southern_net_savings,
+            "roi": southern_roi,
             "isRecommended": False
         },
         {
             "name": "Combined Strategy",
-            "cost": int(cost_mitigation),
-            "potentialLoss": int(cost_inaction * 0.1),
-            "netSavings": int(net_savings),
-            "roi": int(net_savings / cost_mitigation * 100) if cost_mitigation > 0 else 0,
+            "cost": combined_cost,
+            "potentialLoss": combined_residual_loss,
+            "netSavings": combined_net_savings,
+            "roi": combined_roi,
             "isRecommended": True
         },
     ]

@@ -10,8 +10,8 @@ langchain-google-genai>=2.0.0
 # MCP (Model Context Protocol)
 mcp>=1.0.0
 
-# NVIDIA Cosmos & NIMs
-# nvidia-nim>=0.1.0
+# NVIDIA Cosmos & NIMs (deployed on AWS SageMaker)
+boto3>=1.34.0
 
 # Web & API
 fastapi>=0.115.0
