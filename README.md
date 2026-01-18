@@ -1,13 +1,64 @@
-# 🚢 CausalNode: Autonomous Resilience Oracle
+# 🚢 chAIn: Autonomous Resilience Oracle
 ### *nexHacks 2026 | Track: DevTools & Infrastructure / General*
 
-**CausalNode** is a physics-aware supply chain control plane. It moves global logistics from **reactive** (fixing things after they break) to **resilient** (simulating and acting before they break). 
+**chAIn** is a physics-aware supply chain control plane. It moves global logistics from **reactive** (fixing things after they break) to **resilient** (simulating and acting before they break). 
 
-By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, CausalNode reduces "Time to Action" for supply chain disruptions from 48 hours to 300 seconds.
+By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, chAIn reduces "Time to Action" for supply chain disruptions from 48 hours to 300 seconds.
 
 ---
 
-## 👥 1. The Team (Pod-Based Coordination)
+## � Quick Start
+
+### Prerequisites
+- Python 3.10+
+- [NVIDIA API Key](https://build.nvidia.com/) (for Cosmos NIMs)
+- Google AI API Key (for Gemini)
+
+### Setup
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/your-team/chain.git
+   cd chain
+   ```
+
+2. **Create a virtual environment**
+   ```bash
+   python -m venv venv
+   
+   # Windows
+   venv\Scripts\activate
+   
+   # macOS/Linux
+   source venv/bin/activate
+   ```
+
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Configure environment variables**
+   
+   Create a `.env` file in the project root:
+   ```env
+   NVIDIA_API_KEY=your_nvidia_api_key
+   GOOGLE_API_KEY=your_google_api_key
+   SHIPPING_API_KEY=your_shipping_api_key
+   ```
+
+5. **Run the application**
+   ```bash
+   # Start the main agent
+   python main.py
+   
+   # Or run the Streamlit dashboard
+   streamlit run frontend/dashboard.py
+   ```
+
+---
+
+## �👥 1. The Team (Pod-Based Coordination)
 
 | Role | Primary Owner | Key Responsibility |
 | :--- | :--- | :--- |
@@ -20,7 +71,7 @@ By leveraging **NVIDIA Cosmos World Models** and a **Multi-Agent Council**, Caus
 
 ## 📂 2. Project Structure
 ```text
-/causalnode
+/chain
 │── main.py                # Entry point: Streams agent updates to the UI
 │── requirements.txt       # AI Stack (LangGraph, MCP SDK, NVIDIA-NIM)
 │── .env                   # SHARED: NVIDIA_API_KEY, SHIPPING_API_KEY

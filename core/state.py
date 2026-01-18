@@ -1,6 +1,6 @@
 """
-CausalNode State Contract
-=========================
+chAIn State Contract
+====================
 The foundational data schema for the multi-agent Council.
 All agents MUST read from and write to this shared state object.
 
@@ -16,7 +16,7 @@ from langgraph.graph.message import add_messages
 
 class CouncilState(TypedDict):
     """
-    The shared state schema for the CausalNode Multi-Agent Council.
+    The shared state schema for the chAIn Multi-Agent Council.
 
     This TypedDict is passed between all agents in the LangGraph workflow,
     enabling stateful, cyclical reasoning and debate.
