@@ -641,7 +641,96 @@
         }
 
         .agent-output.expanded .agent-output-details {
-            max-height: 2000px;
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        /* Message stack for iterations */
+        .message-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .message-item {
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .message-item.past {
+            opacity: 0.7;
+            background: #f9fafb;
+        }
+
+        .message-item.current {
+            border-color: rgba(139, 92, 246, 0.3);
+            box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.1);
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            cursor: pointer;
+            background: rgba(139, 92, 246, 0.03);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            transition: background 0.2s ease;
+        }
+
+        .message-header:hover {
+            background: rgba(139, 92, 246, 0.08);
+        }
+
+        .message-iteration-badge {
+            font-size: 11px;
+            font-weight: 600;
+            color: #6b7280;
+            background: rgba(0, 0, 0, 0.05);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .message-item.current .message-iteration-badge {
+            color: #7c3aed;
+            background: rgba(139, 92, 246, 0.1);
+        }
+
+        .message-toggle {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: #8b5cf6;
+            font-weight: 500;
+        }
+
+        .message-toggle svg {
+            width: 12px;
+            height: 12px;
+            transition: transform 0.2s ease;
+        }
+
+        .message-item.expanded .message-toggle svg {
+            transform: rotate(180deg);
+        }
+
+        .message-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .message-item.expanded .message-body {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .message-item.current .message-body {
+            max-height: 600px;
+            overflow-y: auto;
         }
 
         .agent-output-content {
@@ -1678,8 +1767,8 @@
         }
 
         function resetAgentsForIteration(workflowId, fromAgent) {
-            // On iteration loop back, only Architect re-runs (not Observer/Cosmos)
-            // The skeptic loops back to architect, not to sensor
+            // On iteration loop back, only Architect and Skeptical re-run (not Observer/Cosmos)
+            // Skeptical is suspicious -> loops back to Architect for revision
             const agentsToReset = ['architect'];
 
             agentsToReset.forEach(agentId => {
@@ -1704,12 +1793,10 @@
                 if (output) output.style.display = 'none';
             }
 
-            // Reset connectors for architect onwards (connector 1 = cosmos->architect, connector 2 = architect->skeptical)
-            for (let i = 1; i < 3; i++) {
-                const connector = document.getElementById(`${workflowId}-connector-${i}`);
-                if (connector) {
-                    connector.classList.remove('active', 'completed');
-                }
+            // Only reset connector-2 (Architect -> Skeptical) since we're looping back
+            const connector = document.getElementById(`${workflowId}-connector-2`);
+            if (connector) {
+                connector.classList.remove('active', 'completed');
             }
         }
 
@@ -1717,6 +1804,12 @@
         function toggleAgentOutput(element) {
             const outputDiv = element.closest('.agent-output');
             outputDiv.classList.toggle('expanded');
+        }
+
+        // Toggle expand/collapse for message items in stack
+        function toggleMessageItem(element) {
+            const messageItem = element.closest('.message-item');
+            messageItem.classList.toggle('expanded');
         }
 
         // Generate a summary title based on agent type and content
@@ -1761,7 +1854,31 @@
 
         // Format agent content for better readability
         function formatAgentContent(content) {
-            return content
+            // First, extract and protect code blocks from further formatting
+            const preStyle = 'background: #f3f4f6; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; margin: 8px 0;';
+            const codeBlocks = [];
+            
+            // Extract ```json and ``` blocks, replace with placeholders
+            let formatted = content
+                .replace(/```json\s*([\s\S]*?)```/g, (match, code) => {
+                    const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+                    codeBlocks.push(`<pre style="${preStyle}">${code}</pre>`);
+                    return placeholder;
+                })
+                .replace(/```\s*([\s\S]*?)```/g, (match, code) => {
+                    const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+                    codeBlocks.push(`<pre style="${preStyle}">${code}</pre>`);
+                    return placeholder;
+                })
+                // Handle inline JSON objects that look like ROI metrics
+                .replace(/(\{"cost_of_inaction":\s*\d+,\s*"cost_of_mitigation":\s*\d+,\s*"net_savings":\s*-?\d+\})/g, (match) => {
+                    const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+                    codeBlocks.push(`<pre style="${preStyle}">${match}</pre>`);
+                    return placeholder;
+                });
+            
+            // Now apply formatting (code blocks are protected)
+            formatted = formatted
                 // Headers and tags
                 .replace(/\[COSMOS\]/g, '<strong>🌌 COSMOS:</strong>')
                 .replace(/\[SENSOR\]/g, '<strong>👁️ SENSOR:</strong>')
@@ -1772,8 +1889,8 @@
                 .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
                 .replace(/\*([^*]+)\*/g, '<em>$1</em>')
                 // List items
-                .replace(/^\s*[\-•]\s+/gm, '  • ')
-                .replace(/^\s*(\d+)\.\s+/gm, '  $1. ')
+                .replace(/^(\s*)[\-•]\s+/gm, '$1• ')
+                .replace(/^(\s*)(\d+)\.\s+/gm, '$1$2. ')
                 // Preserve line breaks
                 .replace(/\n/g, '<br>')
                 // Money formatting
@@ -1784,6 +1901,13 @@
                 .replace(/(HIGH|CRITICAL)/gi, '<span style="color: #dc2626; font-weight: 600;">$1</span>')
                 .replace(/(MEDIUM|MODERATE)/gi, '<span style="color: #d97706; font-weight: 600;">$1</span>')
                 .replace(/(LOW|NONE)/gi, '<span style="color: #059669; font-weight: 600;">$1</span>');
+            
+            // Restore code blocks
+            codeBlocks.forEach((block, i) => {
+                formatted = formatted.replace(`__CODE_BLOCK_${i}__`, block);
+            });
+            
+            return formatted;
         }
 
         // Backend API integration
@@ -1884,21 +2008,65 @@
                         // Format content with better readability
                         const formattedContent = formatAgentContent(event.content);
                         
-                        // Create collapsible structure
-                        thinkOutputDiv.innerHTML = `
-                            <div class="agent-output-summary" onclick="toggleAgentOutput(this)">
-                                <span class="agent-output-summary-text">${summaryText}</span>
-                                <span class="agent-output-toggle">
-                                    <span>Details</span>
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <polyline points="6 9 12 15 18 9"></polyline>
-                                    </svg>
-                                </span>
-                            </div>
-                            <div class="agent-output-details">
-                                <div class="agent-output-content">${formattedContent}</div>
-                            </div>
-                        `;
+                        // For architect and skeptical, use message stack (they can iterate)
+                        if (thinkAgent === 'architect' || thinkAgent === 'skeptical') {
+                            const iterNum = event.iteration || currentIteration;
+                            
+                            // Check if we already have a message stack
+                            let messageStack = thinkOutputDiv.querySelector('.message-stack');
+                            if (!messageStack) {
+                                // Create new message stack
+                                messageStack = document.createElement('div');
+                                messageStack.className = 'message-stack';
+                                thinkOutputDiv.innerHTML = '';
+                                thinkOutputDiv.appendChild(messageStack);
+                            }
+                            
+                            // Mark all existing messages as past and collapse them
+                            const existingMessages = messageStack.querySelectorAll('.message-item');
+                            existingMessages.forEach(msg => {
+                                msg.classList.remove('current', 'expanded');
+                                msg.classList.add('past');
+                            });
+                            
+                            // Create new message item (current, expanded)
+                            const messageItem = document.createElement('div');
+                            messageItem.className = 'message-item current expanded';
+                            messageItem.innerHTML = `
+                                <div class="message-header" onclick="toggleMessageItem(this)">
+                                    <span class="message-iteration-badge">Iteration ${iterNum}</span>
+                                    <span class="message-toggle">
+                                        <span>Details</span>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </span>
+                                </div>
+                                <div class="message-body">
+                                    <div class="agent-output-content">${formattedContent}</div>
+                                </div>
+                            `;
+                            messageStack.appendChild(messageItem);
+                            
+                            // Scroll to show the new message
+                            messageItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        } else {
+                            // For other agents (observer, cosmos, strategist), use simple structure
+                            thinkOutputDiv.innerHTML = `
+                                <div class="agent-output-summary" onclick="toggleAgentOutput(this)">
+                                    <span class="agent-output-summary-text">${summaryText}</span>
+                                    <span class="agent-output-toggle">
+                                        <span>Details</span>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </span>
+                                </div>
+                                <div class="agent-output-details">
+                                    <div class="agent-output-content">${formattedContent}</div>
+                                </div>
+                            `;
+                        }
                         thinkOutputDiv.style.display = 'block';
                     }
                     break;
@@ -1974,7 +2142,7 @@
                                     <path d="M1 4v6h6"/>
                                     <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
                                 </svg>
-                                Risk at ${event.risk}% (above 12%). Looping back to Observer & Architect for iteration ${event.iteration}...
+                                Risk at ${event.risk}% (above 12%). Skeptical requests revision - looping back to Architect for iteration ${event.iteration}...
                             </div>
                         `;
                         await sleep(1500);
@@ -2010,18 +2178,25 @@
                     break;
 
                 case 'complete':
-                    // Complete strategist
-                    const stratCard = document.getElementById(`${workflowId}-strategist`);
-                    if (stratCard) {
-                        stratCard.classList.remove('working', 'pending');
-                        stratCard.classList.add('completed');
-                        stratCard.querySelector('.status-text').textContent = 'Complete';
-                    }
-                    const lastConn = document.getElementById(`${workflowId}-connector-2`);
-                    if (lastConn) {
-                        lastConn.classList.remove('active');
-                        lastConn.classList.add('completed');
-                    }
+                    // Ensure all agents are marked as completed
+                    const allAgentIds = ['observer', 'cosmos', 'architect', 'skeptical', 'strategist'];
+                    allAgentIds.forEach((agentId, idx) => {
+                        const agentCard = document.getElementById(`${workflowId}-${agentId}`);
+                        if (agentCard) {
+                            agentCard.classList.remove('working', 'pending', 'iterating');
+                            agentCard.classList.add('completed');
+                            const statusText = agentCard.querySelector('.status-text');
+                            if (statusText) statusText.textContent = 'Complete';
+                        }
+                        // Mark connector as completed (except last agent has no connector after it)
+                        if (idx < allAgentIds.length - 1) {
+                            const conn = document.getElementById(`${workflowId}-connector-${idx}`);
+                            if (conn) {
+                                conn.classList.remove('active');
+                                conn.classList.add('completed');
+                            }
+                        }
+                    });
 
                     // Show final summary
                     await sleep(500);
@@ -2137,74 +2312,92 @@ ${roiTable}
         async function runAgentChainLocal(workflowId, message) {
             const delays = [1500, 1500, 2000, 1800, 1500]; // Time each agent "works" (observer, cosmos, architect, skeptical, strategist)
 
+            // Helper function to run a single agent
+            async function runSingleAgent(agentIndex, iteration) {
+                const agent = agents[agentIndex];
+                const card = document.getElementById(`${workflowId}-${agent.id}`);
+                const outputDiv = document.getElementById(`${workflowId}-${agent.id}-output`);
+
+                // Set agent to working state
+                card.classList.remove('pending', 'iterating', 'completed');
+                card.classList.add('working');
+                card.querySelector('.status-text').textContent = 'Working';
+
+                // Update previous connector to active
+                if (agentIndex > 0) {
+                    const prevConnector = document.getElementById(`${workflowId}-connector-${agentIndex-1}`);
+                    if (prevConnector) {
+                        prevConnector.classList.remove('completed');
+                        prevConnector.classList.add('active');
+                    }
+                }
+
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+
+                // Simulate work
+                await sleep(delays[agentIndex]);
+
+                // Set agent to completed state
+                card.classList.remove('working');
+                card.classList.add('completed');
+                card.querySelector('.status-text').textContent = 'Complete';
+
+                // Update connector to completed
+                if (agentIndex > 0) {
+                    const prevConnector = document.getElementById(`${workflowId}-connector-${agentIndex-1}`);
+                    if (prevConnector) {
+                        prevConnector.classList.remove('active');
+                        prevConnector.classList.add('completed');
+                    }
+                }
+
+                // Show agent output
+                const riskAfter = getCurrentRisk(iteration);
+                let output;
+                if (agent.id === 'skeptical') {
+                    output = agent.getOutput(message, iteration, riskAfter);
+                } else {
+                    output = agent.getOutput(message, iteration);
+                }
+
+                if (output) {
+                    outputDiv.innerHTML = output;
+                    outputDiv.style.display = 'block';
+                }
+
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            // Update iteration badge
+            const iterationBadge = document.getElementById(`${workflowId}-iteration-badge`);
+            if (iterationBadge) {
+                iterationBadge.textContent = `Iteration ${currentIteration}/${maxIterations}`;
+            }
+
+            // PHASE 1: Run Observer and Cosmos (only once, they don't repeat)
+            // Observer (index 0)
+            await runSingleAgent(0, currentIteration);
+            // Cosmos (index 1)
+            await runSingleAgent(1, currentIteration);
+
+            // PHASE 2: Architect <-> Skeptical loop
             while (currentIteration <= maxIterations) {
                 // Update iteration badge
-                const iterationBadge = document.getElementById(`${workflowId}-iteration-badge`);
                 if (iterationBadge) {
                     iterationBadge.textContent = `Iteration ${currentIteration}/${maxIterations}`;
                 }
 
-                // Run through Observer, Cosmos, Architect, Skeptical (first 4 agents)
-                for (let i = 0; i < 4; i++) {
-                    const agent = agents[i];
-                    const card = document.getElementById(`${workflowId}-${agent.id}`);
-                    const outputDiv = document.getElementById(`${workflowId}-${agent.id}-output`);
+                // Run Architect (index 2)
+                await runSingleAgent(2, currentIteration);
 
-                    // Set agent to working state
-                    card.classList.remove('pending', 'iterating', 'completed');
-                    card.classList.add('working');
-                    card.querySelector('.status-text').textContent = 'Working';
-
-                    // Update previous connector to active
-                    if (i > 0) {
-                        const prevConnector = document.getElementById(`${workflowId}-connector-${i-1}`);
-                        if (prevConnector) {
-                            prevConnector.classList.remove('completed');
-                            prevConnector.classList.add('active');
-                        }
-                    }
-
-                    chatMessages.scrollTop = chatMessages.scrollHeight;
-
-                    // Simulate work
-                    await sleep(delays[i]);
-
-                    // Set agent to completed state
-                    card.classList.remove('working');
-                    card.classList.add('completed');
-                    card.querySelector('.status-text').textContent = 'Complete';
-
-                    // Update connector to completed
-                    if (i > 0) {
-                        const prevConnector = document.getElementById(`${workflowId}-connector-${i-1}`);
-                        if (prevConnector) {
-                            prevConnector.classList.remove('active');
-                            prevConnector.classList.add('completed');
-                        }
-                    }
-
-                    // Show agent output
-                    const riskAfter = getCurrentRisk(currentIteration);
-                    let output;
-                    if (agent.id === 'skeptical') {
-                        output = agent.getOutput(message, currentIteration, riskAfter);
-                    } else {
-                        output = agent.getOutput(message, currentIteration);
-                    }
-
-                    if (output) {
-                        outputDiv.innerHTML = output;
-                        outputDiv.style.display = 'block';
-                    }
-
-                    chatMessages.scrollTop = chatMessages.scrollHeight;
-                }
+                // Run Skeptical (index 3)
+                await runSingleAgent(3, currentIteration);
 
                 // Check risk after Skeptical validation
                 const riskAfterMitigation = getCurrentRisk(currentIteration);
 
                 if (riskAfterMitigation > 12 && currentIteration < maxIterations) {
-                    // Show loop back indicator
+                    // Skeptical is suspicious - loop back to Architect only
                     const loopIndicator = document.getElementById(`${workflowId}-loop-indicator`);
                     loopIndicator.innerHTML = `
                         <div class="loop-back-indicator">
@@ -2212,7 +2405,7 @@ ${roiTable}
                                 <path d="M1 4v6h6"/>
                                 <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
                             </svg>
-                            Risk at ${riskAfterMitigation}% (above 12%). Looping back to Observer & Architect for iteration ${currentIteration + 1}...
+                            Risk at ${riskAfterMitigation}% (above 12%). Skeptical requests revision - looping back to Architect for iteration ${currentIteration + 1}...
                         </div>
                     `;
                     chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -2222,18 +2415,18 @@ ${roiTable}
                     // Clear loop indicator
                     loopIndicator.innerHTML = '';
 
-                    // Increment iteration and reset agents
+                    // Increment iteration and reset only Architect and Skeptical
                     currentIteration++;
                     resetAgentsForIteration(workflowId, 0);
 
-                    continue; // Loop back
+                    continue; // Loop back to Architect -> Skeptical
                 } else {
                     // Risk is acceptable or max iterations reached, proceed to Strategist
                     break;
                 }
             }
 
-            // Run Strategist (final agent - now index 4 with cosmos added)
+            // Run Strategist (final agent - index 4)
             const strategist = agents[4];
             const strategistCard = document.getElementById(`${workflowId}-${strategist.id}`);
 
@@ -2241,14 +2434,14 @@ ${roiTable}
             strategistCard.classList.add('working');
             strategistCard.querySelector('.status-text').textContent = 'Working';
 
-            // Update connector
-            const lastConnector = document.getElementById(`${workflowId}-connector-2`);
+            // Update connector (connector-3 = Skeptical -> Strategist)
+            const lastConnector = document.getElementById(`${workflowId}-connector-3`);
             if (lastConnector) {
                 lastConnector.classList.add('active');
             }
 
             chatMessages.scrollTop = chatMessages.scrollHeight;
-            await sleep(delays[3]);
+            await sleep(delays[4]);
 
             strategistCard.classList.remove('working');
             strategistCard.classList.add('completed');
@@ -2492,6 +2685,14 @@ ${roiTable}
             const costEl = document.getElementById('humanModalCost');
             const savingsEl = document.getElementById('humanModalSavings');
             const feedbackEl = document.getElementById('humanModalFeedback');
+            const approveBtn = document.getElementById('humanApproveBtn');
+            const rejectBtn = document.getElementById('humanRejectBtn');
+
+            // Reset buttons to default state (in case they were disabled from previous decision)
+            approveBtn.disabled = false;
+            rejectBtn.disabled = false;
+            approveBtn.textContent = '✓ Approve Intervention';
+            rejectBtn.textContent = '✕ Reject';
 
             // Populate modal with event data
             reasonEl.textContent = event.reason || 'High risk decision requires human approval';
@@ -2583,8 +2784,8 @@ ${roiTable}
                 }
             }
 
-            // Activate connector to Strategist
-            const connector = document.getElementById(`${workflowId}-connector-2`);
+            // Activate connector to Strategist (connector-3 = Skeptical -> Strategist)
+            const connector = document.getElementById(`${workflowId}-connector-3`);
             if (connector) {
                 connector.classList.add('active');
             }

@@ -102,8 +102,8 @@ Provide in 200 words:
 
 Be specific with numbers."""
         
-        # Call AWS SageMaker endpoint with reduced tokens for speed
-        result = self.get_prediction(prompt, max_tokens=512)
+        # Call AWS SageMaker endpoint
+        result = self.get_prediction(prompt, max_tokens=1024)
         
         # Extract raw text from response
         raw_text = ""

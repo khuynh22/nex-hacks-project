@@ -82,6 +82,7 @@ class CouncilState(TypedDict):
     human_feedback: Optional[str]
     pending_approval: bool
     user_query: Optional[str]  # Original user query for entity extraction
+    max_iterations: int  # Maximum iterations before forcing approval
 
 
 def initialize_state() -> CouncilState:
@@ -120,4 +121,5 @@ def initialize_state() -> CouncilState:
         human_feedback=None,
         pending_approval=False,
         user_query=None,
+        max_iterations=3,
     )

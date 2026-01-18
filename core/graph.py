@@ -395,6 +395,7 @@ def skeptic_node(state: CouncilState) -> dict:
     # Count how many times we've looped (to avoid infinite loops)
     skeptic_messages = [m for m in messages if hasattr(m, 'name') and m.name == 'skeptic']
     iteration = len(skeptic_messages) + 1
+    max_iterations = state.get("max_iterations", 3)
     
     user_prompt = f"""
 Review the Architect's proposed intervention plan.
@@ -417,13 +418,13 @@ Review the Architect's proposed intervention plan.
 {json.dumps(sim, indent=2)}
 ```
 
-## YOUR TASK (Iteration {iteration}/3)
+## YOUR TASK (Iteration {iteration}/{max_iterations})
 1. Challenge the assumptions in this plan
 2. Identify potential failure modes
 3. Verify the ROI calculations are reasonable
 4. Decide: APPROVE or REJECT
 
-{"NOTE: This is iteration " + str(iteration) + ". If you've already requested revisions, consider approving if the plan is reasonable." if iteration > 1 else ""}
+{"NOTE: This is iteration " + str(iteration) + " of " + str(max_iterations) + ". If you've already requested revisions, consider approving if the plan is reasonable." if iteration > 1 else ""}
 
 End your response with exactly one of:
 - DECISION: APPROVE
@@ -441,11 +442,11 @@ End your response with exactly one of:
         # Parse decision from response
         approved = "DECISION: APPROVE" in review_text.upper()
         
-        # Force approval after 2 iterations to avoid infinite loops
-        if iteration >= 2 and not approved:
-            logger.warning("Forcing approval after 2 skeptic iterations")
+        # Force approval after max_iterations to avoid infinite loops
+        if iteration >= max_iterations and not approved:
+            logger.warning(f"Forcing approval after {max_iterations} skeptic iterations")
             approved = True
-            review_text += "\n\n[AUTO-APPROVED: Maximum iterations reached]"
+            review_text += f"\n\n[AUTO-APPROVED: Maximum iterations ({max_iterations}) reached]"
         
         logger.info(f"[SKEPTIC] Decision: {'APPROVED' if approved else 'REJECTED'}")
         

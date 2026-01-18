@@ -159,6 +159,7 @@ async def chat_stream(request: ChatRequest):
             HumanMessage(content=f"[USER QUERY] {request.message}")
         ]
         state["user_query"] = request.message  # For entity extraction
+        state["max_iterations"] = request.max_iterations  # Pass to graph
 
         iteration = 0
         max_iterations = request.max_iterations
@@ -168,11 +169,25 @@ async def chat_stream(request: ChatRequest):
             # Track which agents have been processed
             completed_agents = set()
             current_agent = None
+            last_agent_was_skeptic = False
 
             # Stream the graph execution
             async for event in council_graph.astream(state, stream_mode="updates"):
                 for node_name, updates in event.items():
                     agent_name = NODE_TO_AGENT.get(node_name, node_name)
+
+                    # Detect loop back: if we're going from skeptical to architect, it's an iteration
+                    if last_agent_was_skeptic and agent_name == "architect":
+                        iteration += 1
+                        # Calculate risk reduction per iteration
+                        final_risk = max(8, 23 - iteration * 5)
+                        yield f"data: {json.dumps({'type': 'iteration', 'iteration': iteration + 1, 'risk': final_risk, 'loopBack': True})}\n\n"
+                        # Reset completed_agents for architect and skeptical so they can run again
+                        completed_agents.discard("architect")
+                        completed_agents.discard("skeptical")
+
+                    # Track if current agent is skeptical for next iteration detection
+                    last_agent_was_skeptic = (agent_name == "skeptical")
 
                     # Send "started" event when agent begins
                     if agent_name != current_agent:
@@ -189,8 +204,9 @@ async def chat_stream(request: ChatRequest):
                     for msg in messages:
                         content = msg.content if hasattr(msg, 'content') else str(msg)
 
-                        # Send thinking update - include full agent reasoning (up to 4000 chars)
-                        yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent_name, 'content': content[:4000]})}\n\n"
+                        # Send thinking update - include full agent reasoning (no truncation)
+                        # Include iteration number for architect/skeptical to support message stacking
+                        yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent_name, 'content': content, 'iteration': iteration + 1})}\n\n"
 
                     # Check for human intervention required
                     if "pending_approval" in updates and updates["pending_approval"]:
@@ -211,15 +227,11 @@ async def chat_stream(request: ChatRequest):
                         # Don't continue processing - wait for human decision
                         return
 
-                    # Check for consensus/iteration
+                    # Update final risk when consensus is reached
                     if "consensus_met" in updates:
                         consensus = updates["consensus_met"]
-                        if not consensus and iteration < max_iterations - 1:
-                            iteration += 1
-                            # Simulate risk reduction per iteration
-                            final_risk = max(8, 23 - iteration * 5)
-                            yield f"data: {json.dumps({'type': 'iteration', 'iteration': iteration + 1, 'risk': final_risk, 'loopBack': True})}\n\n"
-                        else:
+                        if consensus:
+                            # Consensus reached - update final risk based on iterations completed
                             final_risk = max(8, 23 - (iteration + 1) * 5)
 
                     # Extract ROI metrics if available
@@ -437,7 +449,7 @@ async def chat_mock(request: ChatRequest):
                 "skeptical": "Validating assumptions... ROI calculation confirmed. Risk reduced by 85%.",
                 "strategist": "Executing reroute command. Stakeholders notified. Confirmation: RRT-2026-001.",
             }
-            yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent, 'content': thinking_messages[agent]})}\n\n"
+            yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent, 'content': thinking_messages[agent], 'iteration': 1})}\n\n"
             await asyncio.sleep(1.0)
 
             # Human intervention after skeptical
