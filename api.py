@@ -189,8 +189,8 @@ async def chat_stream(request: ChatRequest):
                     for msg in messages:
                         content = msg.content if hasattr(msg, 'content') else str(msg)
 
-                        # Send thinking update - include full Cosmos reasoning (up to 1000 chars)
-                        yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent_name, 'content': content[:1000]})}\n\n"
+                        # Send thinking update - include full agent reasoning (up to 4000 chars)
+                        yield f"data: {json.dumps({'type': 'agent_thinking', 'agent': agent_name, 'content': content[:4000]})}\n\n"
 
                     # Check for human intervention required
                     if "pending_approval" in updates and updates["pending_approval"]:
@@ -206,7 +206,7 @@ async def chat_stream(request: ChatRequest):
                             "plan": state.get("intervention_plan", ""),
                         }
                         
-                        yield f"data: {json.dumps({'type': 'human_intervention_required', 'session_id': session_id, 'reason': reason, 'plan': state.get('intervention_plan', '')[:500], 'roi': state.get('roi_metrics', {})})}\n\n"
+                        yield f"data: {json.dumps({'type': 'human_intervention_required', 'session_id': session_id, 'reason': reason, 'plan': state.get('intervention_plan', ''), 'roi': state.get('roi_metrics', {})})}\n\n"
                         
                         # Don't continue processing - wait for human decision
                         return
@@ -230,7 +230,7 @@ async def chat_stream(request: ChatRequest):
                     # Extract intervention plan
                     if "intervention_plan" in updates:
                         plan = updates["intervention_plan"]
-                        yield f"data: {json.dumps({'type': 'plan_update', 'plan': plan[:500]})}\n\n"
+                        yield f"data: {json.dumps({'type': 'plan_update', 'plan': plan})}\n\n"
 
                     # Update state for next iteration
                     for key, value in updates.items():
@@ -398,7 +398,7 @@ def generate_final_summary(state: CouncilState, message: str, iterations: int, f
         "consensus": state.get("consensus_met", True),
         "vessel": vessel_name,
         "weatherAlert": weather_alert,
-        "plan": plan[:1000] if plan else "Reroute recommended",
+        "plan": plan if plan else "Reroute recommended",
         "roi": roi,
         "roiOptions": roi_options,
         "recommendations": [

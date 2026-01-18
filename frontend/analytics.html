@@ -579,18 +579,88 @@
         .agent-output {
             font-size: 13px;
             color: #374151;
-            line-height: 1.5;
-            padding: 10px 12px;
+            line-height: 1.6;
+            padding: 0;
             background: #ffffff;
             border-radius: 8px;
             border: 1px solid rgba(0, 0, 0, 0.06);
             margin-top: 8px;
             display: none;
+            overflow: hidden;
         }
 
         .agent-card.completed .agent-output {
             display: block;
             animation: fadeIn 0.3s ease;
+        }
+
+        .agent-output-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            cursor: pointer;
+            background: rgba(139, 92, 246, 0.03);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            transition: background 0.2s ease;
+        }
+
+        .agent-output-summary:hover {
+            background: rgba(139, 92, 246, 0.08);
+        }
+
+        .agent-output-summary-text {
+            font-weight: 500;
+            color: #1a1a1a;
+            font-size: 13px;
+        }
+
+        .agent-output-toggle {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: #8b5cf6;
+            font-weight: 500;
+        }
+
+        .agent-output-toggle svg {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.2s ease;
+        }
+
+        .agent-output.expanded .agent-output-toggle svg {
+            transform: rotate(180deg);
+        }
+
+        .agent-output-details {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .agent-output.expanded .agent-output-details {
+            max-height: 2000px;
+        }
+
+        .agent-output-content {
+            padding: 12px;
+            font-size: 13px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .agent-output-content strong {
+            color: #1a1a1a;
+            display: block;
+            margin-top: 12px;
+            margin-bottom: 4px;
+        }
+
+        .agent-output-content strong:first-child {
+            margin-top: 0;
         }
 
         .agent-output strong {
@@ -1643,6 +1713,79 @@
             }
         }
 
+        // Toggle expand/collapse for agent output
+        function toggleAgentOutput(element) {
+            const outputDiv = element.closest('.agent-output');
+            outputDiv.classList.toggle('expanded');
+        }
+
+        // Generate a summary title based on agent type and content
+        function generateAgentSummary(agent, content) {
+            const summaries = {
+                'observer': () => {
+                    const riskMatch = content.match(/Overall Risk:\s*(\w+)/i);
+                    const vesselMatch = content.match(/Vessel:\s*([^\n(]+)/i);
+                    const risk = riskMatch ? riskMatch[1] : 'Unknown';
+                    const vessel = vesselMatch ? vesselMatch[1].trim() : '';
+                    return `📡 World snapshot collected. Risk Level: ${risk}${vessel ? ` | ${vessel}` : ''}`;
+                },
+                'cosmos': () => {
+                    const lossMatch = content.match(/Expected Loss[^$]*\$([0-9,]+)/i);
+                    const probMatch = content.match(/(\d+)%\s*probability/i);
+                    const loss = lossMatch ? lossMatch[1] : 'N/A';
+                    const prob = probMatch ? probMatch[1] : 'N/A';
+                    return `🌌 Physics simulation complete. Primary risk: ${prob}% | Expected loss: $${loss}`;
+                },
+                'architect': () => {
+                    const phaseMatch = content.match(/Phase \d+|Action \d+/gi);
+                    const savingsMatch = content.match(/sav\w*[^$]*\$([0-9,]+)/i);
+                    const phases = phaseMatch ? phaseMatch.length : 0;
+                    const savings = savingsMatch ? savingsMatch[1] : 'N/A';
+                    return `🏗️ Intervention plan designed. ${phases > 0 ? phases + ' actions proposed' : 'Strategy ready'}${savings !== 'N/A' ? ' | Potential savings: $' + savings : ''}`;
+                },
+                'skeptical': () => {
+                    const approvedMatch = content.match(/APPROVED|approved/i);
+                    const rejectedMatch = content.match(/REJECTED|rejected/i);
+                    const status = approvedMatch ? '✅ Approved' : (rejectedMatch ? '🔄 Rejected - iterating' : '⏳ Reviewing');
+                    return `🔍 Validation ${status}`;
+                },
+                'strategist': () => {
+                    const confirmMatch = content.match(/Confirmation[^:]*:\s*([A-Z0-9-]+)/i);
+                    const confirm = confirmMatch ? confirmMatch[1] : '';
+                    return `⚡ Execution complete${confirm ? '. Confirmation: ' + confirm : ''}`;
+                }
+            };
+            
+            return summaries[agent] ? summaries[agent]() : `${agent} completed`;
+        }
+
+        // Format agent content for better readability
+        function formatAgentContent(content) {
+            return content
+                // Headers and tags
+                .replace(/\[COSMOS\]/g, '<strong>🌌 COSMOS:</strong>')
+                .replace(/\[SENSOR\]/g, '<strong>👁️ SENSOR:</strong>')
+                .replace(/\[ARCHITECT\]/g, '<strong>🏗️ ARCHITECT:</strong>')
+                .replace(/\[SKEPTIC\]/g, '<strong>🔍 SKEPTIC:</strong>')
+                .replace(/\[EXECUTOR\]/g, '<strong>⚡ EXECUTOR:</strong>')
+                // Markdown-style formatting
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+                // List items
+                .replace(/^\s*[\-•]\s+/gm, '  • ')
+                .replace(/^\s*(\d+)\.\s+/gm, '  $1. ')
+                // Preserve line breaks
+                .replace(/\n/g, '<br>')
+                // Money formatting
+                .replace(/\$(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/g, '<span style="color: #059669; font-weight: 500;">$$$1</span>')
+                // Percentages
+                .replace(/(\d+(?:\.\d+)?%)/g, '<span style="color: #7c3aed; font-weight: 500;">$1</span>')
+                // Risk levels
+                .replace(/(HIGH|CRITICAL)/gi, '<span style="color: #dc2626; font-weight: 600;">$1</span>')
+                .replace(/(MEDIUM|MODERATE)/gi, '<span style="color: #d97706; font-weight: 600;">$1</span>')
+                .replace(/(LOW|NONE)/gi, '<span style="color: #059669; font-weight: 600;">$1</span>');
+        }
+
         // Backend API integration
         async function runAgentChainWithBackend(workflowId, message) {
             const endpoint = API_CONFIG.useMock
@@ -1735,24 +1878,42 @@
                     const thinkAgent = agentMap[event.agent] || event.agent;
                     const thinkOutputDiv = document.getElementById(`${workflowId}-${thinkAgent}-output`);
                     if (thinkOutputDiv && event.content) {
-                        // Show full reasoning content from backend (including Cosmos)
-                        const formattedContent = event.content
-                            .replace(/\[COSMOS\]/g, '<strong>🌌 COSMOS:</strong>')
-                            .replace(/\[SENSOR\]/g, '<strong>👁️ SENSOR:</strong>')
-                            .replace(/\[ARCHITECT\]/g, '<strong>🏗️ ARCHITECT:</strong>')
-                            .replace(/\[SKEPTIC\]/g, '<strong>🔍 SKEPTIC:</strong>');
-                        thinkOutputDiv.innerHTML = formattedContent;
+                        // Generate summary based on agent type
+                        const summaryText = generateAgentSummary(thinkAgent, event.content);
+                        
+                        // Format content with better readability
+                        const formattedContent = formatAgentContent(event.content);
+                        
+                        // Create collapsible structure
+                        thinkOutputDiv.innerHTML = `
+                            <div class="agent-output-summary" onclick="toggleAgentOutput(this)">
+                                <span class="agent-output-summary-text">${summaryText}</span>
+                                <span class="agent-output-toggle">
+                                    <span>Details</span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </span>
+                            </div>
+                            <div class="agent-output-details">
+                                <div class="agent-output-content">${formattedContent}</div>
+                            </div>
+                        `;
                         thinkOutputDiv.style.display = 'block';
                     }
                     break;
 
                 case 'agent_complete':
                     const completeAgent = agentMap[event.agent] || event.agent;
+                    console.log(`[agent_complete] Agent: ${event.agent} -> ${completeAgent}`);
                     const completeCard = document.getElementById(`${workflowId}-${completeAgent}`);
                     if (completeCard) {
-                        completeCard.classList.remove('working');
+                        completeCard.classList.remove('working', 'pending', 'iterating');
                         completeCard.classList.add('completed');
-                        completeCard.querySelector('.status-text').textContent = 'Complete';
+                        const statusTextEl = completeCard.querySelector('.status-text');
+                        if (statusTextEl) {
+                            statusTextEl.textContent = 'Complete';
+                        }
 
                         // Update connector
                         const agentIdx = agents.findIndex(a => a.id === completeAgent);
@@ -1764,15 +1925,16 @@
                             }
                         }
 
-                        // Show local output for this agent
+                        // Show output for this agent - preserve backend content if available
                         const outputDiv = document.getElementById(`${workflowId}-${completeAgent}-output`);
                         const agent = agents.find(a => a.id === completeAgent);
                         if (outputDiv && agent && agent.getOutput) {
-                            // For Cosmos, keep the backend reasoning instead of overwriting
-                            if (completeAgent === 'cosmos' && outputDiv.innerHTML.trim()) {
+                            // If backend already provided content via agent_thinking, keep it
+                            if (outputDiv.innerHTML.trim()) {
                                 // Keep existing backend content from agent_thinking
                                 outputDiv.style.display = 'block';
                             } else {
+                                // No backend content, use local fallback
                                 const riskAfter = getCurrentRisk(currentIteration);
                                 let output;
                                 if (completeAgent === 'skeptical') {
@@ -1786,6 +1948,8 @@
                                 }
                             }
                         }
+                    } else {
+                        console.warn(`[agent_complete] Card not found: ${workflowId}-${completeAgent}`);
                     }
                     chatMessages.scrollTop = chatMessages.scrollHeight;
                     break;

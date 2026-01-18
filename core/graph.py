@@ -23,7 +23,7 @@ from senses.cosmos import cosmos
 import random
 
 
-def run_async_in_thread(coro):
+def run_async_in_thread(coro, timeout=120):
     """Run an async coroutine in a separate thread to avoid event loop conflicts."""
     def run():
         loop = asyncio.new_event_loop()
@@ -35,7 +35,7 @@ def run_async_in_thread(coro):
     
     with concurrent.futures.ThreadPoolExecutor() as executor:
         future = executor.submit(run)
-        return future.result(timeout=60)
+        return future.result(timeout=timeout)
 
 
 # =============================================================================
@@ -174,9 +174,10 @@ def sensor_node(state: CouncilState) -> dict:
 
 def cosmos_node(state: CouncilState) -> dict:
     """
-    COSMOS: Runs physics-aware simulation using NVIDIA Cosmos model on AWS SageMaker.
+    COSMOS: Runs physics-aware simulation using model on AWS SageMaker.
     
-    Takes world_snapshot and generates probabilistic future predictions.
+    Passes raw model response to downstream agents for interpretation.
+    No fallbacks - real model output only.
     """
     world = state.get("world_snapshot", {})
     
@@ -190,101 +191,53 @@ def cosmos_node(state: CouncilState) -> dict:
             )
         )
         
-        logger.info(f"[COSMOS] Simulation complete. Outcomes: {len(simulation.get('outcomes', []))}")
+        logger.info("[COSMOS] Simulation complete. Response received from model.")
         
     except Exception as e:
-        logger.error(f"[COSMOS] Simulation error: {e}. Using fallback prediction.")
-        # Dynamic fallback simulation based on world snapshot
-        vessel_name = world.get('maritime', {}).get('vessel_name', 'Unknown Vessel')
-        alert_type = world.get('weather', {}).get('alert', 'Weather Event')
-        region = world.get('weather', {}).get('region', 'Unknown Region')
-        cargo_value = world.get('maritime', {}).get('cargo_value_usd', 2000000)
-        
-        # Generate dynamic outcomes based on cargo value and severity
-        base_cost = int(cargo_value * 0.15)  # 15% of cargo value for high impact
-        
-        simulation = {
-            "scenario": f"{alert_type} Impact Analysis - {vessel_name} in {region}",
-            "prediction_horizon_hours": random.randint(48, 96),
-            "model": "cosmos-fallback",
-            "confidence": round(random.uniform(0.65, 0.85), 2),
-            "outcomes": [
-                {
-                    "id": "outcome_a",
-                    "probability": round(random.uniform(0.50, 0.70), 2),
-                    "description": f"{alert_type} maintains current track - vessel encounters severe weather",
-                    "impact": {
-                        "delay_hours": random.randint(48, 96),
-                        "cost_usd": base_cost,
-                        "risk_level": "HIGH",
-                        "details": f"{random.randint(2,5)}-day delay, potential cargo damage, crew safety concerns"
-                    }
-                },
-                {
-                    "id": "outcome_b",
-                    "probability": round(random.uniform(0.20, 0.35), 2),
-                    "description": f"{alert_type} changes course - minor impact on route",
-                    "impact": {
-                        "delay_hours": random.randint(8, 24),
-                        "cost_usd": int(base_cost * 0.1),
-                        "risk_level": "LOW",
-                        "details": "Slight delay due to precautionary speed reduction"
-                    }
-                },
-                {
-                    "id": "outcome_c",
-                    "probability": round(random.uniform(0.05, 0.15), 2),
-                    "description": f"{alert_type} dissipates - no impact",
-                    "impact": {
-                        "delay_hours": 0,
-                        "cost_usd": 0,
-                        "risk_level": "NONE",
-                        "details": "Vessel continues on schedule"
-                    }
-                },
-            ],
-            "recommended_actions": [
-                f"Northern reroute (+{random.randint(12, 24)}h, +${random.randint(8, 20)}k fuel)",
-                f"Hold at current position until weather passes (+{random.randint(36, 72)}h, +${random.randint(25, 50)}k)",
-                f"Expedited alternate route (+{random.randint(18, 36)}h, +${random.randint(15, 35)}k fuel)",
+        logger.error(f"[COSMOS] Simulation error: {e}")
+        # Return error state - no fake data
+        return {
+            "simulated_future": {
+                "error": str(e),
+                "model": "cosmos-sagemaker",
+                "model_analysis": f"Model error: {e}. Please check AWS SageMaker endpoint configuration.",
+            },
+            "messages": [
+                AIMessage(
+                    content=f"🌌 **COSMOS Simulation Error**\n\nUnable to reach model: {e}\n\nThe Architect will proceed with world snapshot data only.",
+                    name="cosmos",
+                )
             ],
         }
     
-    # Calculate expected loss if no action
-    expected_loss = sum(
-        o.get("probability", 0) * o.get("impact", {}).get("cost_usd", 0)
-        for o in simulation.get("outcomes", [])
-    )
-    simulation["expected_loss_if_no_action"] = expected_loss
+    # Get the raw model analysis
+    model_analysis = simulation.get("model_analysis", "No analysis available")
+    scenario = simulation.get("scenario", "Unknown Scenario")
+    summary = simulation.get("world_snapshot_summary", {})
     
-    primary_outcome = simulation.get("outcomes", [{}])[0]
-    cosmos_analysis = simulation.get("cosmos_analysis", "")
-    
-    # Build detailed content with Cosmos reasoning
-    content_parts = [
-        f"🌌 **COSMOS Physics Simulation Complete**\n",
-        f"**Scenario:** {simulation.get('scenario', 'Unknown')}\n",
-        f"**Model:** {simulation.get('model', 'unknown')} (confidence: {simulation.get('confidence', 0)*100:.0f}%)\n",
-        f"**Prediction Horizon:** {simulation.get('prediction_horizon_hours', 0)} hours\n\n",
-        f"**Primary Risk ({primary_outcome.get('probability', 0)*100:.0f}% probability):**\n",
-        f"  {primary_outcome.get('description', 'Unknown')}\n",
-        f"  Impact: {primary_outcome.get('impact', {}).get('delay_hours', 0)}h delay, ${primary_outcome.get('impact', {}).get('cost_usd', 0):,} cost\n\n",
-        f"**Expected Loss if No Action:** ${expected_loss:,.0f}\n\n",
-        f"**Recommended Actions:**\n",
-    ]
-    
-    for i, action in enumerate(simulation.get('recommended_actions', ['None'])[:3], 1):
-        content_parts.append(f"  {i}. {action}\n")
-    
-    # Add Cosmos model analysis if available
-    if cosmos_analysis:
-        content_parts.append(f"\n**Cosmos Model Analysis:**\n{cosmos_analysis[:800]}...")
+    # Build content showing the raw model output
+    content = f"""🌌 **COSMOS Physics Simulation Complete**
+
+**Scenario:** {scenario}
+**Model:** {simulation.get('model', 'cosmos-sagemaker')}
+**Prediction Horizon:** {simulation.get('prediction_horizon_hours', 72)} hours
+
+**World State Summary:**
+- Vessel: {summary.get('vessel', 'Unknown')}
+- Port: {summary.get('port', 'Unknown')}
+- Weather: {summary.get('weather', 'Unknown')}
+- Congestion: {summary.get('congestion', 'Unknown')}
+- Cargo Value: ${summary.get('cargo_value', 0):,}
+
+**Model Analysis:**
+{model_analysis}
+"""
     
     return {
         "simulated_future": simulation,
         "messages": [
             AIMessage(
-                content="".join(content_parts),
+                content=content,
                 name="cosmos",
             )
         ],
@@ -295,8 +248,8 @@ def architect_node(state: CouncilState) -> dict:
     """
     ARCHITECT: Analyzes data and proposes intervention plan using Gemini LLM.
     
-    Takes world_snapshot and simulated_future, reasons about options,
-    and produces a concrete intervention_plan with ROI metrics.
+    Takes world_snapshot and simulated_future (raw Cosmos output),
+    interprets the analysis, and produces a concrete intervention_plan with ROI metrics.
     """
     llm = get_agent_llm("architect")
     system_prompt = get_agent_prompt("architect")
@@ -313,6 +266,11 @@ def architect_node(state: CouncilState) -> dict:
         if hasattr(msg, 'name')
     ])
     
+    # Extract Cosmos model analysis (raw output)
+    cosmos_analysis = sim.get("model_analysis", "No simulation data available")
+    cosmos_summary = sim.get("world_snapshot_summary", {})
+    cargo_value = cosmos_summary.get("cargo_value", world.get("maritime", {}).get("cargo_value_usd", 2000000))
+    
     user_prompt = f"""
 Based on the current situation, propose an intervention plan.
 
@@ -321,23 +279,25 @@ Based on the current situation, propose an intervention plan.
 {json.dumps(world, indent=2)}
 ```
 
-## SIMULATION RESULTS  
-```json
-{json.dumps(sim, indent=2)}
-```
+## COSMOS SIMULATION ANALYSIS
+Scenario: {sim.get("scenario", "Unknown")}
+Prediction Horizon: {sim.get("prediction_horizon_hours", 72)} hours
+
+**Raw Model Analysis:**
+{cosmos_analysis}
 
 ## RECENT COUNCIL DISCUSSION
 {recent_context}
 
 ## YOUR TASK
-1. Analyze the risk scenarios and their probabilities
-2. Evaluate each recommended action from the simulation
+1. Interpret the Cosmos model's risk analysis above
+2. Extract key risk scenarios and their probabilities
 3. Propose a specific intervention plan with:
    - Exact actions to take
    - Timeline for execution
    - Cost breakdown
-4. Calculate ROI metrics:
-   - cost_of_inaction: Expected loss if we do nothing
+4. Calculate ROI metrics based on cargo value (${cargo_value:,}):
+   - cost_of_inaction: Expected loss if we do nothing (estimate from risk analysis)
    - cost_of_mitigation: Cost to implement your plan  
    - net_savings: cost_of_inaction - cost_of_mitigation
 
@@ -355,15 +315,16 @@ Respond with your analysis and plan. End with a JSON block containing the ROI:
         
         plan_text = response.content
         
-        # Extract ROI metrics from response
+        # Default ROI based on cargo value
+        default_loss = int(cargo_value * 0.15)  # 15% of cargo at risk
         roi = {
-            "cost_of_inaction": sim.get("expected_loss_if_no_action", 300000),
+            "cost_of_inaction": default_loss,
             "cost_of_mitigation": 12000,
-            "net_savings": sim.get("expected_loss_if_no_action", 300000) - 12000,
+            "net_savings": default_loss - 12000,
         }
         
         # Try to parse ROI from LLM response
-        if "```json" in plan_text:
+        if isinstance(plan_text, str) and "```json" in plan_text:
             try:
                 json_start = plan_text.rfind("```json") + 7
                 json_end = plan_text.rfind("```", json_start)
@@ -380,7 +341,7 @@ Respond with your analysis and plan. End with a JSON block containing the ROI:
             "roi_metrics": roi,
             "messages": [
                 AIMessage(
-                    content=f"[ARCHITECT] {plan_text[:500]}{'...' if len(plan_text) > 500 else ''}",
+                    content=f"[ARCHITECT] {plan_text}",
                     name="architect",
                 )
             ],
@@ -389,15 +350,16 @@ Respond with your analysis and plan. End with a JSON block containing the ROI:
     except Exception as e:
         logger.error(f"Architect LLM error: {e}")
         # Fallback to basic plan
+        vessel_id = world.get('maritime', {}).get('vessel_id', 'UNKNOWN') if isinstance(world, dict) else 'UNKNOWN'
         fallback_plan = f"""
 INTERVENTION PLAN: Northern Pacific Reroute (Fallback)
 ======================================================
 Due to LLM unavailability, recommending default mitigation:
 
-1. Reroute vessel {world.get('maritime', {}).get('vessel_id', 'UNKNOWN')} via Yokohama, Japan
+1. Reroute vessel {vessel_id} via Yokohama, Japan
 2. Additional transit time: +18 hours  
 3. Additional fuel cost: $12,000
-4. Risk mitigation: Avoids {sim.get('outcomes', [{}])[0].get('probability', 0.65)*100:.0f}% probability of major delay
+4. Risk mitigation: Avoids potential major delay and cargo damage
 
 EXECUTE WITHIN 6 HOURS.
 """
@@ -491,7 +453,7 @@ End your response with exactly one of:
             "consensus_met": approved,
             "messages": [
                 AIMessage(
-                    content=f"[SKEPTIC] {review_text[:500]}{'...' if len(review_text) > 500 else ''}",
+                    content=f"[SKEPTIC] {review_text}",
                     name="skeptic",
                 )
             ],
