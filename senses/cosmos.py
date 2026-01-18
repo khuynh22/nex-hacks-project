@@ -29,15 +29,25 @@ class CosmosSimulator:
     
     def __init__(self):
         """Initialize the Cosmos simulator with AWS SageMaker endpoint."""
-        if not AWS_COSMOS_ENDPOINT:
-            logger.warning("AWS_COSMOS_ENDPOINT not set. Cosmos simulations may fail.")
-        
-        self.runtime = boto3.client(
-            'sagemaker-runtime',
-            region_name='us-east-1',
-            aws_access_key_id=AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=AWS_SECRET_ACCESS_KEY
-        )
+        self._runtime = None  # Lazy initialization
+    
+    @property
+    def runtime(self):
+        """Lazy-initialize the boto3 client only when actually needed."""
+        if self._runtime is None:
+            if not AWS_COSMOS_ENDPOINT:
+                logger.warning("AWS_COSMOS_ENDPOINT not set. Cosmos simulations may fail.")
+            try:
+                self._runtime = boto3.client(
+                    'sagemaker-runtime',
+                    region_name='us-east-1',
+                    aws_access_key_id=AWS_ACCESS_KEY_ID,
+                    aws_secret_access_key=AWS_SECRET_ACCESS_KEY
+                )
+            except Exception as e:
+                logger.error(f"Failed to initialize boto3 client: {e}")
+                raise
+        return self._runtime
     
     def get_prediction(self, prompt: str, max_tokens: int = 2048) -> Any:
         """Call the SageMaker endpoint with a prompt."""

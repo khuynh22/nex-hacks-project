@@ -14,16 +14,9 @@ from typing import AsyncGenerator, Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, FileResponse
 from pydantic import BaseModel
 from loguru import logger
-
-# Import the Council components
-from core.state import initialize_state, CouncilState
-from core.graph import council_graph
-from langchain_core.messages import HumanMessage
-from fastapi.responses import FileResponse
-
 
 load_dotenv()
 
@@ -47,6 +40,12 @@ app.add_middleware(
 @app.get("/")
 async def serve_index():
     return FileResponse("frontend/index.html")
+
+
+# Healthcheck endpoint for Railway
+@app.get("/health")
+async def healthcheck():
+    return {"status": "ok"}
 
 @app.get("/analytics")
 async def serve_analytics():
@@ -128,14 +127,12 @@ AGENT_DESCRIPTIONS = {
 # API ENDPOINTS
 # =============================================================================
 
-@app.get("/health", response_model=HealthResponse)
-async def health_check():
-    """Health check endpoint."""
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="0.1.0",
-    )
+# Lazy-load heavy Council components (not at module import time)
+def _load_council():
+    from core.state import initialize_state, CouncilState
+    from core.graph import council_graph
+    from langchain_core.messages import HumanMessage
+    return initialize_state, CouncilState, council_graph, HumanMessage
 
 
 @app.post("/api/chat/stream")
@@ -149,6 +146,8 @@ async def chat_stream(request: ChatRequest):
     3. Streams agent updates as Server-Sent Events (SSE)
     4. Returns final summary with ROI analysis
     """
+    # Load council components on first request
+    initialize_state, CouncilState, council_graph, HumanMessage = _load_council()
 
     async def generate_events() -> AsyncGenerator[str, None]:
         """Generate SSE events from the Council workflow."""
@@ -288,6 +287,8 @@ async def chat(request: ChatRequest):
     Non-streaming chat endpoint for simple requests.
     Returns the complete response after all agents finish.
     """
+    # Load council components
+    initialize_state, CouncilState, council_graph, HumanMessage = _load_council()
 
     # Initialize state
     state = initialize_state()
@@ -328,7 +329,7 @@ async def chat(request: ChatRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-def generate_final_summary(state: CouncilState, message: str, iterations: int, final_risk: float) -> str:
+def generate_final_summary(state: dict, message: str, iterations: int, final_risk: float) -> str:
     """Generate a formatted final summary from the Council state."""
 
     roi = state.get("roi_metrics", {})
