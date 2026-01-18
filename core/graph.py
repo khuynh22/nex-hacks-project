@@ -7,6 +7,7 @@ Agents debate and iterate until consensus is reached.
 
 import asyncio
 import json
+import concurrent.futures
 from typing import Literal
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -20,6 +21,21 @@ from core.entity_extractor import extract_entities_from_query, fill_missing_enti
 from senses.mcp_clients import world_client
 from senses.cosmos import cosmos
 import random
+
+
+def run_async_in_thread(coro):
+    """Run an async coroutine in a separate thread to avoid event loop conflicts."""
+    def run():
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            return loop.run_until_complete(coro)
+        finally:
+            loop.close()
+    
+    with concurrent.futures.ThreadPoolExecutor() as executor:
+        future = executor.submit(run)
+        return future.result(timeout=60)
 
 
 # =============================================================================
@@ -165,18 +181,14 @@ def cosmos_node(state: CouncilState) -> dict:
     world = state.get("world_snapshot", {})
     
     try:
-        # Run Cosmos simulation
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        
-        simulation = loop.run_until_complete(
+        # Run Cosmos simulation using thread to avoid event loop conflicts
+        simulation = run_async_in_thread(
             cosmos.simulate_scenario(
                 world_snapshot=world,
                 scenario_type="supply_chain_disruption",
                 horizon_hours=72,
             )
         )
-        loop.close()
         
         logger.info(f"[COSMOS] Simulation complete. Outcomes: {len(simulation.get('outcomes', []))}")
         
@@ -537,11 +549,8 @@ def executor_node(state: CouncilState) -> dict:
     execution_results = []
     
     try:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        
-        # 1. Trigger reroute
-        reroute_result = loop.run_until_complete(
+        # 1. Trigger reroute - use thread to avoid event loop conflicts
+        reroute_result = run_async_in_thread(
             mcp_server.call_tool("trigger_reroute", {
                 "vessel_id": vessel_id,
                 "new_route": "Northern Pacific via Yokohama, Japan",
@@ -553,7 +562,7 @@ def executor_node(state: CouncilState) -> dict:
         logger.info(f"[EXECUTOR] Reroute: {reroute_result.get('status')}")
         
         # 2. Send stakeholder alert
-        alert_result = loop.run_until_complete(
+        alert_result = run_async_in_thread(
             mcp_server.call_tool("send_stakeholder_alert", {
                 "recipients": ["ops-team@company.com", "logistics@company.com", "executives@company.com"],
                 "alert_type": "MITIGATION",
@@ -565,8 +574,6 @@ def executor_node(state: CouncilState) -> dict:
         )
         execution_results.append(("send_stakeholder_alert", alert_result))
         logger.info(f"[EXECUTOR] Alert: {alert_result.get('status')}")
-        
-        loop.close()
         
         # Build execution report
         confirmation_id = reroute_result.get("confirmation_id", "UNKNOWN")
